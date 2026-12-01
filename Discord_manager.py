@@ -15,8 +15,8 @@ import os
 import re
 
 from Config_manager import Config, L10n
-import DB_manager
 import Gears
+import DB_manager
 import History
 
 intents = discord.Intents.default()

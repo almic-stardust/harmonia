@@ -11,8 +11,8 @@ from zoneinfo import ZoneInfo
 from dateutil.relativedelta import relativedelta
 
 from Config_manager import Config, L10n
-import DB_manager
 import Gears
+import DB_manager
 from Discord_manager import bot
 
 Request_shutdown = asyncio.Event()

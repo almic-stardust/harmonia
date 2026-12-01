@@ -12,8 +12,8 @@ import re
 import glob
 
 from Config_manager import Config
-import DB_manager
 import Gears
+import DB_manager
 
 Users_enabled = Config["Enabled_sections"]["Users"]
 if Users_enabled:
