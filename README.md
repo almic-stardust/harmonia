@@ -70,8 +70,9 @@ Create a base, and a user with the following privileges on the base:
 	SELECT, INSERT, UPDATE, DELETE
 
 Fill in the mysqlclient section in your Config.yaml with the corresponding informations, then create
-the tables below. The creation\_date field of the bot\_server\_messages table prevents the SQL
-requests of some functions from requiring a JSON extraction.
+the tables below (collation utf8mb4\_unicode\_520\_ci). The creation\_date field of the
+bot\_server\_messages table prevents the SQL requests of some functions from requiring a JSON
+extraction.
 
 	CREATE TABLE bot_server1_messages (
 	    creation_date               TIMESTAMP NOT NULL,
@@ -91,6 +92,16 @@ requests of some functions from requiring a JSON extraction.
 	    id                          BIGINT UNSIGNED NOT NULL PRIMARY KEY,
 	    position                    INT UNSIGNED NOT NULL,
 	    name                        VARCHAR(100) NOT NULL
+	);
+
+	CREATE TABLE bot_server1_reactions (
+	    id                          INT AUTO_INCREMENT PRIMARY KEY,
+	    date                        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	    chan_id                     BIGINT NOT NULL,
+	    message_id                  BIGINT NOT NULL,
+	    emoji                       VARCHAR(100) COLLATE utf8mb4_bin NOT NULL,
+	    count                       INT NOT NULL,
+	    UNIQUE KEY unique_reaction (chan_id, message_id, emoji)
 	);
 
 	CREATE TABLE bot_users (
@@ -156,9 +167,9 @@ Here is the procedure to set up this feature.
 
 For performance, create composite indexes in the DB:
 
-	CREATE INDEX Index_messages ON bot_server1_messages (server_id, chan_id, creation_date);
+	CREATE INDEX Index_messages ON bot_server1_messages (chan_id, creation_date);
 	CREATE INDEX Index_replies ON bot_server1_messages (reply_to);
-	CREATE INDEX Index_deletions ON bot_server1_messages (server_id, chan_id, deletion_date);
+	CREATE INDEX Index_deletions ON bot_server1_messages (chan_id, deletion_date);
 	CREATE INDEX Index_expiration ON bot_server1_messages (relayed, expired, creation_date);
 
 The ASGI server I use is Uvicorn. On the system where you want to run it:

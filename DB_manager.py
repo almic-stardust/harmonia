@@ -20,6 +20,10 @@ def Connect_DB():
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
 
+###############################################################################
+# Handling history
+###############################################################################
+
 def History_update_filename(Table, Old_filename, New_filename):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
@@ -398,6 +402,59 @@ def Get_registered_Discord_chans(Table):
 		Cursor.close()
 		Connection.close()
 
+###############################################################################
+# Handling reactions
+###############################################################################
+
+def Reactions_addition(Table, Chan_ID, Message_ID, Emoji):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor()
+	try:
+		if not Table.isidentifier():
+			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Cursor.execute(f"""
+				INSERT INTO {Table}
+				(chan_id, message_id, emoji, count)
+				VALUES (%s, %s, %s, 1)
+				ON DUPLICATE KEY UPDATE count = count + 1""",
+				(Chan_ID, Message_ID, Emoji)
+		)
+		Connection.commit()
+	except MySQLdb.Error as Error:
+		print(f"[DB] Error: {Error}")
+		sys.exit(1)
+	finally:
+		Cursor.close()
+		Connection.close()
+
+def Reactions_deletion(Table, Chan_ID, Message_ID, Emoji):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor()
+	try:
+		if not Table.isidentifier():
+			raise ValueError("Error: Invalid table name.")
+		Cursor.execute(f"""
+				UPDATE {Table} SET count = count - 1
+				WHERE chan_id = %s AND message_id = %s AND emoji = %s AND count > 0""",
+				(Chan_ID, Message_ID, Emoji)
+		)
+		Cursor.execute(f"""
+				DELETE FROM {Table}
+				WHERE chan_id = %s AND message_id = %s AND emoji = %s AND count <= 0""",
+				(Chan_ID, Message_ID, Emoji)
+		)
+		Connection.commit()
+	except MySQLdb.Error as Error:
+		print(f"[DB] Error: {Error}")
+		sys.exit(1)
+	finally:
+		Cursor.close()
+		Connection.close()
+
+###############################################################################
+# Handling IRC
+###############################################################################
+
 def Messages_potentially_expired(Table):
 	"""Return the messages corresponding to the two expiration periods: after one month, and after
 	one year (plus a delay as safety margin)."""
@@ -449,6 +506,10 @@ def Mark_message_expired(Table, Message_ID):
 	finally:
 		Cursor.close()
 		Connection.close()
+
+###############################################################################
+# Handling users
+###############################################################################
 
 def Users_check_presence(Table, Infos_user):
 	"""Check if the identifiers of this user (pseudo, first name, last name, etc) match other
@@ -734,6 +795,10 @@ def Users_update_avatar_URL(Table, Discord_ID, Avatar_URL):
 	finally:
 		Cursor.close()
 		Connection.close()
+
+###############################################################################
+# Handling polls
+###############################################################################
 
 def Polls_create(Table, User, Question, Choices):
 	Connection = Connect_DB()

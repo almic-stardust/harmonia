@@ -641,6 +641,39 @@ async def on_raw_message_delete(Payload):
 	)
 
 ###############################################################################
+# Handling reactions
+###############################################################################
+
+async def Handle_reaction(Payload, Action):
+	# Ignore DMs
+	if Payload.guild_id is None:
+		return
+	Discord_server = None
+	for Server in Config["Discord_servers"]:
+		if Payload.guild_id == Server["Discord_ID"]:
+			Discord_server = Server
+			break
+	if Discord_server is None:
+		return
+	Emoji = str(Payload.emoji)
+	# Only handle emojis listed in the configuration
+	if Emoji not in Server["Reaction_counting"]["Emojis"]:
+		return
+	Table = Server["Reaction_counting"]["Table"]
+	if Action == "Addition":
+		DB_manager.Reactions_addition(Table, Payload.channel_id, Payload.message_id, Emoji)
+	elif Action == "Deletion":
+		DB_manager.Reactions_deletion(Table, Payload.channel_id, Payload.message_id, Emoji)
+
+@bot.event
+async def on_raw_reaction_add(Payload):
+	await Handle_reaction(Payload, "Addition")
+
+@bot.event
+async def on_raw_reaction_remove(Payload):
+	await Handle_reaction(Payload, "Deletion")
+
+###############################################################################
 # Handling files
 ###############################################################################
 

@@ -40,6 +40,13 @@ Discord_servers:
       Messages_table:        "bot_server1_messages"
       Storage_folder:        "/path/to/bot_files/server1"
       Storage_URL:           "https://domain.tld/bot_files/server1"
+    Reaction_counting:
+      Enable:                True
+      Table:                 "bot_server1_reactions"
+      Emojis:
+        - "👍"
+        - "💯"
+        - "🎉"
 
   - Name:                    "server2"
     Discord_ID:              ID_server2
@@ -50,6 +57,8 @@ Discord_servers:
       Messages_table:        "bot_server2_messages"
       Storage_folder:        "/path/to/bot_files/server2"
       Storage_URL:           "https://domain.tld/bot_files/server2"
+    Reaction_counting:
+      Enable:                False
 
 Users:
   Table:                     "project_users"

@@ -84,7 +84,9 @@ if not Config["Discord_servers"] or not isinstance(Config["Discord_servers"], li
 	sys.exit(1)
 Server_names_already_processed = set()
 Server_IDs_already_processed = set()
+
 for Index, Server in enumerate(Config["Discord_servers"]):
+
 	if not isinstance(Server, dict):
 		print(f"[Config] Error: The entry {Index+1} of the section “Discord_servers” must be a YAML mapping.")
 		sys.exit(1)
@@ -113,8 +115,12 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 	if not isinstance(Server["History"], dict):
 		print(f"[Config] Error: “{Name}.History” must be a YAML mapping.")
 		sys.exit(1)
+
 	History = Server["History"]
-	if "Enable" in History and History["Enable"] == True:
+	if "Enable" not in History or not isinstance(History["Enable"], bool):
+		print(f"[Config] Error: “{Name}.History.Enable” is missing or invalid (must be True or False)).")
+		sys.exit(1)
+	if History["Enable"]:
 		for Key in ("Sync_old", "Chans_table", "Messages_table", "Storage_folder", "Storage_URL"):
 			if Key not in History or History[Key] in (None, ""):
 				print(f"[Config] Error: History is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
@@ -123,9 +129,32 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 			if not str(History[Key]).isidentifier():
 				print(f"[Config] Error: “{Name}.History.{Key}” must be a valid SQL table identifier.")
 				sys.exit(1)
-	else:
-		print(f"[Config] Error: “{Name}.History.Enable” is missing or invalid (must be True or False)).")
-		sys.exit(1)
+
+	# Reaction counting is optionnal
+	Reactions = None
+	if "Reaction_counting" in Server and isinstance(Server["Reaction_counting"], dict):
+		Reactions = Server["Reaction_counting"]
+	if Reactions:
+		if "Enable" not in Reactions or not isinstance(Reactions["Enable"], bool):
+			print(f"[Config] Error: “{Name}.Reaction_counting.Enable” is missing or invalid (must be True or False).")
+			sys.exit(1)
+		if Reactions["Enable"]:
+			for Key in ("Table", "Emojis"):
+				if Key not in Reactions or Reactions[Key] in (None, ""):
+					print(f"[Config] Error: Reaction counting is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
+					sys.exit(1)
+			if not isinstance(Reactions["Table"], str) or not Reactions["Table"].isidentifier():
+				print(f"[Config] Error: “{Name}.Reaction_counting.Table” must be a valid SQL table identifier.")
+				sys.exit(1)
+			if not isinstance(Reactions["Emojis"], list) or not Reactions["Emojis"]:
+				print(f"[Config] Error: “{Name}.Reaction_counting.Emojis” must be a non-empty YAML list.")
+				sys.exit(1)
+			if any(not isinstance(Emoji, str) or not Emoji for Emoji in Reactions["Emojis"]):
+				print(f"[Config] Error: Every emoji in “{Name}.Reaction_counting.Emojis” must be a non-empty string.")
+				sys.exit(1)
+			if len(Reactions["Emojis"]) != len(set(Reactions["Emojis"])):
+				print(f"[Config] Error: Duplicate emojis in “{Name}.Reaction_counting.Emojis”.")
+				sys.exit(1)
 
 Config["Enabled_sections"]["IRC"] = False
 if "IRC" in Config:
