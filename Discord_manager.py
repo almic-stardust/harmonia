@@ -387,7 +387,8 @@ async def on_message(Message):
 		if Text:
 			Text += " | "
 		# Ensure base ends with exactly one "/"
-		URL_base = Infos_server["History"]["Storage_URL"].rstrip("/") + "/"
+		if History_enabled:
+			URL_base = Infos_server["History"]["Storage_URL"].rstrip("/") + "/"
 		Urls = []
 		for Attachment in Message.attachments:
 			Filenames_map = Map_pending_downloads.get(Attachment.id)
@@ -413,12 +414,11 @@ async def on_message(Message):
 				Rate_limiter_for_IRC(Buffer_key, Bridge, Author, Author_name)
 		)
 
-async def Get_avatar_URL(Discord_server, IRC_nick, Infos_user):
+async def Get_avatar_URL(Discord_server, Infos_server, IRC_nick, Infos_user):
 	# IRC will always be enabled when this function runs, since it’s called from Relay_IRC_message()
 	Avatar_URL = None
 	if not Discord_server:
 		return Avatar_URL
-	Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
 	History_enabled = Infos_server and Infos_server["History"]["Enable"]
 	Storage_folder = None
 	if History_enabled:
@@ -559,6 +559,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 				Discord_user = discord.utils.get(
 						Discord_server.members, name=Infos_user["Discord_username"]
 				)
+				Server_name = Infos_server["Name"] if Infos_server else Discord_server.name
 				if not Discord_user:
 					try:
 						# Retrieve the server’s members (expensive for large servers), then search
@@ -570,12 +571,12 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 					except discord.Forbidden:
 						print(
 								"[Discord_m] Error: While retrieving the member list of server "
-								f"{Infos_server['Name']}: permission denied."
+								f"{Server_name}: permission denied."
 						)
 					except discord.HTTPException as Error:
 						print(
 								"[Discord_m] Error: Failed to retrieve the member list of server "
-								f"{Infos_server['Name']}: {Error}"
+								f"{Server_name}: {Error}"
 						)
 				# Store the Discord ID
 				if Discord_user:
@@ -586,7 +587,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 							f"[Discord_m] Error: While handling IRC user “{IRC_nick}”: the DB "
 							"indicates that this IRC user should be matched with the Discord user "
 							f"“{Infos_user['Discord_username']}”, but there is no user with this "
-							f"Discord username on the server {Infos_server['Name']}."
+							f"Discord username on the server {Server_name}."
 					)
 
 	Webhook_URL = Bridge.get("Webhook")
@@ -595,7 +596,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 		Author_name = IRC_nick
 		if Infos_user and Infos_user["Pseudo_displayed_on_Discord"]:
 			Author_name = Infos_user["Pseudo_displayed_on_Discord"]
-		Avatar_URL = await Get_avatar_URL(Discord_server, IRC_nick, Infos_user)
+		Avatar_URL = await Get_avatar_URL(Discord_server, Infos_server, IRC_nick, Infos_user)
 		try:
 			Sent_message = await Webhook.send(
 					Message, username=Author_name, avatar_url=Avatar_URL, files=Files_for_Discord,
