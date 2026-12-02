@@ -644,7 +644,7 @@ async def on_raw_message_delete(Payload):
 # Handling reactions
 ###############################################################################
 
-async def Handle_reaction(Payload, Action):
+async def Handle_reactions(Payload, Action):
 	# Ignore DMs
 	if Payload.guild_id is None:
 		return
@@ -655,23 +655,39 @@ async def Handle_reaction(Payload, Action):
 			break
 	if Discord_server is None:
 		return
-	Emoji = str(Payload.emoji)
-	# Only handle emojis listed in the configuration
-	if Emoji not in Server["Reaction_counting"]["Emojis"]:
+	Reaction_counting = Discord_server.get("Reaction_counting")
+	if not Reaction_counting or not Reaction_counting["Enable"]:
 		return
-	Table = Server["Reaction_counting"]["Table"]
-	if Action == "Addition":
-		DB_manager.Reactions_addition(Table, Payload.channel_id, Payload.message_id, Emoji)
-	elif Action == "Deletion":
-		DB_manager.Reactions_deletion(Table, Payload.channel_id, Payload.message_id, Emoji)
+	Table = Reaction_counting["Table"]
+	if Action == "Clear_all":
+		DB_manager.Reactions_clear(Table, Payload.channel_id, Payload.message_id)
+	else:
+		Emoji = str(Payload.emoji)
+		# Only handle emojis listed in the configuration
+		if Emoji not in Reaction_counting["Emojis"]:
+			return
+		if Action == "Addition":
+			DB_manager.Reactions_addition(Table, Payload.channel_id, Payload.message_id, Emoji)
+		elif Action == "Deletion":
+			DB_manager.Reactions_deletion(Table, Payload.channel_id, Payload.message_id, Emoji)
+		elif Action == "Clear_one":
+			DB_manager.Reactions_clear(Table, Payload.channel_id, Payload.message_id, Emoji)
 
 @bot.event
 async def on_raw_reaction_add(Payload):
-	await Handle_reaction(Payload, "Addition")
+	await Handle_reactions(Payload, "Addition")
 
 @bot.event
 async def on_raw_reaction_remove(Payload):
-	await Handle_reaction(Payload, "Deletion")
+	await Handle_reactions(Payload, "Deletion")
+
+@bot.event
+async def on_raw_reaction_clear_emoji(Payload):
+	await Handle_reactions(Payload, "Clear_one")
+
+@bot.event
+async def on_raw_reaction_clear(Payload):
+	await Handle_reactions(Payload, "Clear_all")
 
 ###############################################################################
 # Handling files
