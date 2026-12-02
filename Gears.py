@@ -48,9 +48,9 @@ async def Start_bot():
 	from DB_manager import Register_Discord_chan
 	# Synchronize all chans, so the DB can recover from missed events or temporary disconnections
 	for Connected_server in Discord_manager.bot.guilds:
-		Server = Get_server_from_Discord_ID(Connected_server.id)
-		if Server and Server["History"]["Enable"]:
-			Chans_table = Server["History"]["Chans_table"]
+		Infos_server = Get_server_from_Discord_ID(Connected_server.id)
+		if Infos_server and Infos_server["History"]["Enable"]:
+			Chans_table = Infos_server["History"]["Chans_table"]
 			for Chan in Connected_server.channels:
 				Register_Discord_chan(Chans_table, Chan.id, Chan.position, Chan.name)
 
@@ -63,8 +63,8 @@ async def Start_bot():
 		# Start IRC loop only once
 		if IRC_task is None or IRC_task.done():
 			IRC_task = asyncio.create_task(IRC_manager.Run_IRC_loop())
-		for Server in List_of_servers.values():
-			History_enabled = Server["History"]["Enable"]
+		for Infos_server in List_of_servers.values():
+			History_enabled = Infos_server["History"]["Enable"]
 			if History_enabled and not Discord_manager.Reconcile_downloaded_files.is_running():
 				Discord_manager.Reconcile_downloaded_files.start()
 			if not Discord_manager.Delete_expired_IRC_messages_from_Discord.is_running():
@@ -195,7 +195,7 @@ async def Get_Discord_user_on_server(Discord_server, Infos_user):
 	Discord_user = Discord_server.get_member(Infos_user["Discord_ID"])
 	if not Discord_user:
 		# Needed in case of error messages
-		Server = Get_server_from_Discord_ID(Discord_server.guild_id)
+		Infos_server = Get_server_from_Discord_ID(Discord_server.guild_id)
 		try:
 			Discord_user = await Discord_server.fetch_member(
 					Infos_user["Discord_ID"]
@@ -205,12 +205,12 @@ async def Get_Discord_user_on_server(Discord_server, Infos_user):
 					"[Discord_m] Warning: The user with Discord ID "
 					f"{Infos_user['Discord_ID']} (previously registered as "
 					f"“{Infos_user['Discord_username']}”) is no longer present "
-					f"on server {Server['Name']}."
+					f"on server {Infos_server['Name']}."
 			)
 		except discord.Forbidden:
 			print(
 					f"[Discord_m] Error: While retrieving the user for Discord ID "
-					f"{Infos_user['Discord_ID']} on server {Server['Name']}: "
+					f"{Infos_user['Discord_ID']} on server {Infos_server['Name']}: "
 					"permission denied."
 			)
 	return Discord_user

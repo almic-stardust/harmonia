@@ -130,13 +130,13 @@ def Get_bridge_by_IRC_chan(IRC_chan):
 
 @bot.event
 async def on_guild_channel_update(Before, After):
-	Server = Gears.Get_server_from_Discord_ID(After.guild.id)
-	if not Server or not Server["History"]["Enable"]:
+	Infos_server = Gears.Get_server_from_Discord_ID(After.guild.id)
+	if not Infos_server or not Infos_server["History"]["Enable"]:
 		return
 	# Ignore changes unrelated to what is stored in the DB
 	if Before.position == After.position and Before.name == After.name:
 		return
-	Chans_table = Server["History"]["Chans_table"]
+	Chans_table = Infos_server["History"]["Chans_table"]
 	DB_manager.Register_Discord_chan(Chans_table, After.id, After.position, After.name)
 
 ###############################################################################
@@ -150,16 +150,19 @@ async def on_user_update(Before, After):
 	# Ignore updates unrelated to the global avatar
 	if Before.avatar == After.avatar:
 		return
+	# Discord_server corresponds to the Discord.py guild object, and Infos_server is a variable
+	# containing information from the config file
 	for Discord_server in bot.guilds:
 		Member = Discord_server.get_member(After.id)
 		if Member is None:
 			continue
-		Server = Gears.Get_server_from_Discord_ID(Discord_server.id)
-		if not Server or not Server["History"]["Enable"]:
+		Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+		if not Infos_server or not Infos_server["History"]["Enable"]:
 			continue
 		await History.Save_Discord_avatar(
-			Member, Gears.Get_Discord_pseudo(Member),
-			Server["History"]["Storage_folder"], Server["History"]["Storage_URL"], Users_table
+				Member, Gears.Get_Discord_pseudo(Member),
+				Infos_server["History"]["Storage_folder"], Infos_server["History"]["Storage_URL"],
+				Users_table
 		)
 
 def Discord_expiration_for_IRC_user(IRC_pseudo, Users):
@@ -184,11 +187,11 @@ async def Delete_expired_IRC_messages_from_Discord():
 	Users = DB_manager.Users_fetch_users(Users_table)
 	Now = datetime.datetime.now(UTC)
 	for Discord_server in bot.guilds:
-		Server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+		Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
 		# Skip servers without enabled message history
-		if not Server or not Server["History"]["Enable"]:
+		if not Infos_server or not Infos_server["History"]["Enable"]:
 			continue
-		Messages_table = Server["History"]["Messages_table"]
+		Messages_table = Infos_server["History"]["Messages_table"]
 		try:
 			Rows = DB_manager.Messages_potentially_expired(Messages_table)
 			for Row in Rows:
@@ -303,11 +306,11 @@ async def Rate_limiter_for_IRC(Buffer_key, Bridge, Author, Author_name):
 @bot.event
 async def on_message(Message):
 
-	Server = None
+	Infos_server = None
 	# For now, DMs aren’t included in the history
 	if Message.guild is not None:
-		Server = Gears.Get_server_from_Discord_ID(Message.guild.id)
-	History_enabled = Server and Server["History"]["Enable"]
+		Infos_server = Gears.Get_server_from_Discord_ID(Message.guild.id)
+	History_enabled = Infos_server and Infos_server["History"]["Enable"]
 	Discord_chan = Message.channel.id
 	Bridge = None
 	if IRC_enabled:
@@ -331,7 +334,8 @@ async def on_message(Message):
 	if History_enabled and not Relayed_message:
 		await History.Save_Discord_avatar(
 				Author, Author_name,
-				Server["History"]["Storage_folder"], Server["History"]["Storage_URL"], Users_table
+				Infos_server["History"]["Storage_folder"], Infos_server["History"]["Storage_URL"],
+				Users_table
 		)
 	# If the message comes from IRC to Discord, without a webhook
 	if Author == bot.user and Bridge and Text.startswith("<**"):
@@ -343,7 +347,8 @@ async def on_message(Message):
 
 	if History_enabled:
 		await History.Message_added(
-				Server["History"]["Messages_table"], Server["History"]["Storage_folder"],
+				Infos_server["History"]["Messages_table"],
+				Infos_server["History"]["Storage_folder"],
 				Author_name, Discord_chan, Message, Text, Relayed_message
 		)
 
@@ -382,7 +387,7 @@ async def on_message(Message):
 		if Text:
 			Text += " | "
 		# Ensure base ends with exactly one "/"
-		URL_base = Server["History"]["Storage_URL"].rstrip("/") + "/"
+		URL_base = Infos_server["History"]["Storage_URL"].rstrip("/") + "/"
 		Urls = []
 		for Attachment in Message.attachments:
 			Filenames_map = Map_pending_downloads.get(Attachment.id)
@@ -413,11 +418,11 @@ async def Get_avatar_URL(Discord_server, IRC_nick, Infos_user):
 	Avatar_URL = None
 	if not Discord_server:
 		return Avatar_URL
-	Server = Gears.Get_server_from_Discord_ID(Discord_server.id)
-	History_enabled = Server and Server["History"]["Enable"]
+	Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+	History_enabled = Infos_server and Infos_server["History"]["Enable"]
 	Storage_folder = None
 	if History_enabled:
-		Storage_folder = Server["History"]["Storage_folder"]
+		Storage_folder = Infos_server["History"]["Storage_folder"]
 	if Infos_user:
 		Avatar_URL = Infos_user.get("Avatar_URL")
 		# If this IRC user has no avatar URL stored in the DB, they could have a Discord ID stored.
@@ -453,7 +458,7 @@ async def Get_avatar_URL(Discord_server, IRC_nick, Infos_user):
 						with open(Avatar_path, "wb") as File:
 							File.write(await Response.read())
 		# Ensure base ends with exactly one "/"
-		URL_base = Server["History"]["Storage_URL"].rstrip("/") + "/"
+		URL_base = Infos_server["History"]["Storage_URL"].rstrip("/") + "/"
 		Avatar_URL = URL_base + "avatars/" + quote(Avatar_filename)
 	return Avatar_URL
 
@@ -465,14 +470,14 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 	if not Bridge:
 		return
 	Discord_server = None
-	Server = None
+	Infos_server = None
 	Targets = await Gears.Get_target_chans(Bridge["Discord_chan"])
 	if Targets["Discord_chan"] and Targets["Discord_chan"].guild:
 		Discord_server = Targets["Discord_chan"].guild
-		Server = Gears.Get_server_from_Discord_ID(Discord_server.id)
-	History_enabled = Server and Server["History"]["Enable"]
+		Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+	History_enabled = Infos_server and Infos_server["History"]["Enable"]
 	if History_enabled:
-		Storage_folder = Server["History"]["Storage_folder"]
+		Storage_folder = Infos_server["History"]["Storage_folder"]
 	Files_for_Discord = []
 
 	Pattern_URL = r"https?://\S+"
@@ -497,7 +502,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 			# avoid keeping a version potentially degraded by Discord
 			Check_images = True
 			Downloaded_files = await History.Download_files(
-					Server["History"]["Messages_table"], Other_sources_folder,
+					Infos_server["History"]["Messages_table"], Other_sources_folder,
 					Files_to_download, Max_size, Check_images
 			)
 			for Downloaded_file in Downloaded_files:
@@ -533,7 +538,9 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 			if Infos_user["Discord_ID"]:
 				Discord_user = None
 				if Discord_server:
-					Discord_user = await Gears.Get_Discord_user_on_server(Discord_server, Infos_user)
+					Discord_user = await Gears.Get_Discord_user_on_server(
+							Discord_server, Infos_user
+					)
 					if Discord_user:
 						Current_username = Discord_user.name
 						Previous_username = Infos_user["Discord_username"]
@@ -563,12 +570,12 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 					except discord.Forbidden:
 						print(
 								"[Discord_m] Error: While retrieving the member list of server "
-								f"{Server['Name']}: permission denied."
+								f"{Infos_server['Name']}: permission denied."
 						)
 					except discord.HTTPException as Error:
 						print(
 								"[Discord_m] Error: Failed to retrieve the member list of server "
-								f"{Server['Name']}: {Error}"
+								f"{Infos_server['Name']}: {Error}"
 						)
 				# Store the Discord ID
 				if Discord_user:
@@ -579,7 +586,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 							f"[Discord_m] Error: While handling IRC user “{IRC_nick}”: the DB "
 							"indicates that this IRC user should be matched with the Discord user "
 							f"“{Infos_user['Discord_username']}”, but there is no user with this "
-							f"Discord username on the server {Server['Name']}."
+							f"Discord username on the server {Infos_server['Name']}."
 					)
 
 	Webhook_URL = Bridge.get("Webhook")
@@ -620,11 +627,11 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 async def on_raw_message_edit(Payload):
 	if Payload.guild_id is None:
 		return
-	Server = Gears.Get_server_from_Discord_ID(Payload.guild_id)
-	if not Server or not Server["History"]["Enable"]:
+	Infos_server = Gears.Get_server_from_Discord_ID(Payload.guild_id)
+	if not Infos_server or not Infos_server["History"]["Enable"]:
 		return
 	History.Message_edited(
-			Server["History"]["Messages_table"], Server["History"]["Storage_folder"],
+			Infos_server["History"]["Messages_table"], Infos_server["History"]["Storage_folder"],
 			Payload.message_id, Payload.data
 	)
 
@@ -632,11 +639,11 @@ async def on_raw_message_edit(Payload):
 async def on_raw_message_delete(Payload):
 	if Payload.guild_id is None:
 		return
-	Server = Gears.Get_server_from_Discord_ID(Payload.guild_id)
-	if not Server or not Server["History"]["Enable"]:
+	Infos_server = Gears.Get_server_from_Discord_ID(Payload.guild_id)
+	if not Infos_server or not Infos_server["History"]["Enable"]:
 		return
 	History.Message_deleted(
-			Server["History"]["Messages_table"], Server["History"]["Storage_folder"],
+			Infos_server["History"]["Messages_table"], Infos_server["History"]["Storage_folder"],
 			Payload.message_id
 	)
 
@@ -648,14 +655,14 @@ async def Handle_reactions(Payload, Action):
 	# Ignore DMs
 	if Payload.guild_id is None:
 		return
-	Discord_server = None
+	Infos_server = None
 	for Server in Config["Discord_servers"]:
-		if Payload.guild_id == Server["Discord_ID"]:
-			Discord_server = Server
+		if Server["Discord_ID"] == Payload.guild_id:
+			Infos_server = Server
 			break
-	if Discord_server is None:
+	if Infos_server is None:
 		return
-	Reaction_counting = Discord_server.get("Reaction_counting")
+	Reaction_counting = Infos_server.get("Reaction_counting")
 	if not Reaction_counting or not Reaction_counting["Enable"]:
 		return
 	Table = Reaction_counting["Table"]

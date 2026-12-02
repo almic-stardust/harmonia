@@ -15,20 +15,20 @@ for Server in Config["Discord_servers"]:
 
 def Get_history_tables(Server_ID):
 	try:
-		Server = List_of_servers.get(int(Server_ID))
+		Infos_server = List_of_servers.get(int(Server_ID))
 	except (TypeError, ValueError):
 		raise HTTPException(
 				status_code=404,
 				detail="Invalid server ID."
 		)
-	if not Server or not Server["History"]["Enable"]:
+	if not Infos_server or not Infos_server["History"]["Enable"]:
 		raise HTTPException(
 				status_code=404,
 				detail="The history isn’t activated for this server."
 		)
 	return (
-			Server["History"]["Chans_table"],
-			Server["History"]["Messages_table"]
+			Infos_server["History"]["Chans_table"],
+			Infos_server["History"]["Messages_table"]
 	)
 
 @Display_history.get("/api/server/{Server_ID}/chans")
