@@ -663,16 +663,16 @@ async def Handle_reactions(Payload, Action):
 			break
 	if Infos_server is None:
 		return
-	Reaction_counting = Infos_server.get("Reaction_counting")
-	if not Reaction_counting or not Reaction_counting["Enable"]:
+	Reactions_counting = Infos_server.get("Reactions_counting")
+	if not Reactions_counting or not Reactions_counting["Enable"]:
 		return
-	Table = Reaction_counting["Table"]
+	Table = Reactions_counting["Table"]
 	if Action == "Clear_all":
 		DB_manager.Reactions_clear(Table, Payload.channel_id, Payload.message_id)
 	else:
 		Emoji = str(Payload.emoji)
 		# Only handle emojis listed in the configuration
-		if Emoji not in Reaction_counting["Emojis"]:
+		if Emoji not in Reactions_counting["Emojis"]:
 			return
 		if Action == "Addition":
 			DB_manager.Reactions_addition(Table, Payload.channel_id, Payload.message_id, Emoji)

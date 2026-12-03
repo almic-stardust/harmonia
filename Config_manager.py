@@ -132,11 +132,11 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 
 	# Reaction counting is optionnal
 	Reactions = None
-	if "Reaction_counting" in Server and isinstance(Server["Reaction_counting"], dict):
-		Reactions = Server["Reaction_counting"]
+	if "Reactions_counting" in Server and isinstance(Server["Reactions_counting"], dict):
+		Reactions = Server["Reactions_counting"]
 	if Reactions:
 		if "Enable" not in Reactions or not isinstance(Reactions["Enable"], bool):
-			print(f"[Config] Error: “{Name}.Reaction_counting.Enable” is missing or invalid (must be True or False).")
+			print(f"[Config] Error: “{Name}.Reactions_counting.Enable” is missing or invalid (must be True or False).")
 			sys.exit(1)
 		if Reactions["Enable"]:
 			for Key in ("Table", "Emojis"):
@@ -144,16 +144,16 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 					print(f"[Config] Error: Reaction counting is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
 					sys.exit(1)
 			if not isinstance(Reactions["Table"], str) or not Reactions["Table"].isidentifier():
-				print(f"[Config] Error: “{Name}.Reaction_counting.Table” must be a valid SQL table identifier.")
+				print(f"[Config] Error: “{Name}.Reactions_counting.Table” must be a valid SQL table identifier.")
 				sys.exit(1)
 			if not isinstance(Reactions["Emojis"], list) or not Reactions["Emojis"]:
-				print(f"[Config] Error: “{Name}.Reaction_counting.Emojis” must be a non-empty YAML list.")
+				print(f"[Config] Error: “{Name}.Reactions_counting.Emojis” must be a non-empty YAML list.")
 				sys.exit(1)
 			if any(not isinstance(Emoji, str) or not Emoji for Emoji in Reactions["Emojis"]):
-				print(f"[Config] Error: Every emoji in “{Name}.Reaction_counting.Emojis” must be a non-empty string.")
+				print(f"[Config] Error: Every emoji in “{Name}.Reactions_counting.Emojis” must be a non-empty string.")
 				sys.exit(1)
 			if len(Reactions["Emojis"]) != len(set(Reactions["Emojis"])):
-				print(f"[Config] Error: Duplicate emojis in “{Name}.Reaction_counting.Emojis”.")
+				print(f"[Config] Error: Duplicate emojis in “{Name}.Reactions_counting.Emojis”.")
 				sys.exit(1)
 
 Config["Enabled_sections"]["IRC"] = False
