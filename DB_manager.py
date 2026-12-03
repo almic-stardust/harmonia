@@ -406,7 +406,7 @@ def Get_registered_Discord_chans(Table):
 # Handling reactions
 ###############################################################################
 
-def Reactions_addition(Table, Chan_ID, Message_ID, Emoji):
+def Reactions_addition(Table, Chan_ID, Message_ID, Emoji, Count):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
@@ -415,9 +415,9 @@ def Reactions_addition(Table, Chan_ID, Message_ID, Emoji):
 		Cursor.execute(f"""
 				INSERT INTO {Table}
 				(chan_id, message_id, emoji, count)
-				VALUES (%s, %s, %s, 1)
-				ON DUPLICATE KEY UPDATE count = count + 1""",
-				(Chan_ID, Message_ID, Emoji)
+				VALUES (%s, %s, %s, %s)
+				ON DUPLICATE KEY UPDATE count = count + VALUES(count)""",
+				(Chan_ID, Message_ID, Emoji, Count)
 		)
 		Connection.commit()
 	except MySQLdb.Error as Error:

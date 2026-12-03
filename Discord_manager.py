@@ -345,13 +345,6 @@ async def on_message(Message):
 	# If the message comes from IRC to Discord, through a webhook
 	if Message.webhook_id is not None:
 		Relayed_message = True
-	# Regardless of the IRC author, messages relayed via webhook all have the same Message.author.id
-	if History_enabled and not Relayed_message:
-		await History.Save_Discord_avatar(
-				Author, Author_name,
-				Infos_server["History"]["Storage_folder"], Infos_server["History"]["Storage_URL"],
-				Users_table
-		)
 	# If the message comes from IRC to Discord, without a webhook
 	if Author == bot.user and Bridge and Text.startswith("<**"):
 		Match = re.match(r"<\*\*(.*?)\*\*>\s*(.*)", Text)
@@ -361,11 +354,27 @@ async def on_message(Message):
 			Text = Match.group(2)
 
 	if History_enabled:
+		Storage_folder = Infos_server["History"]["Storage_folder"]
 		await History.Message_added(
 				Infos_server["History"]["Messages_table"],
-				Infos_server["History"]["Storage_folder"],
-				Author_name, Discord_chan, Message, Text, Relayed_message
+				Storage_folder, Author_name, Discord_chan, Message, Text, Relayed_message
 		)
+		# No point in saving avatars for messages relayed via webhook, because they all have the
+		# same Author.id (Message.author.id), regardless of the IRC author
+		if not Relayed_message:
+			await History.Save_Discord_avatar(
+					Author, Author_name, Storage_folder, Infos_server["History"]["Storage_URL"],
+					Users_table
+			)
+
+	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
+	if Reactions_table:
+		for Emoji in Infos_server["Reactions_counting"]["Emojis"]:
+			if Emoji in Message.content:
+				Addition_of_reactions(
+						Reactions_table, Discord_chan, Message.id,
+						"Addition_inside_message", Emoji, Message.content.count(Emoji)
+				)
 
 	# Commands must begin with a letter, don’t react to “!!!” or “!?”
 	if re.match(r"^![A-Za-z]+", Text):
@@ -674,44 +683,45 @@ def Get_Reactions_table_from_Infos_server(Infos_server):
 		Table = Reactions_counting["Table"]
 	return Table
 
+def Addition_of_reactions(Reactions_table, Chan_ID, Message_ID, Action, Emoji, Count=None):
+	if Action == "Addition_by_reaction":
+		DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, 1)
+	if Action == "Addition_inside_message":
+		DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, Count)
+
 @bot.event
 async def on_raw_reaction_add(Payload):
 	Infos_server = Get_Infos_server_from_payload(Payload)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		Channel_ID = Payload.channel_id
-		Message_ID = Payload.message_id
-		Emoji = str(Payload.emoji)
-		DB_manager.Reactions_addition(Reactions_table, Channel_ID, Message_ID, Emoji)
+		Addition_of_reactions(Reactions_table,
+				Payload.channel_id, Payload.message_id, "Addition_by_reaction", str(Payload.emoji)
+		)
 
 @bot.event
 async def on_raw_reaction_remove(Payload):
 	Infos_server = Get_Infos_server_from_payload(Payload)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		Channel_ID = Payload.channel_id
-		Message_ID = Payload.message_id
-		Emoji = str(Payload.emoji)
-		DB_manager.Reactions_deletion(Reactions_table, Channel_ID, Message_ID, Emoji)
+		DB_manager.Reactions_deletion(Reactions_table,
+				Payload.channel_id, Payload.message_id, str(Payload.emoji)
+		)
 
 @bot.event
 async def on_raw_reaction_clear_emoji(Payload):
 	Infos_server = Get_Infos_server_from_payload(Payload)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		Channel_ID = Payload.channel_id
-		Message_ID = Payload.message_id
-		Emoji = str(Payload.emoji)
-		DB_manager.Reactions_clear(Reactions_table, Channel_ID, Message_ID, Emoji)
+		DB_manager.Reactions_clear(Reactions_table,
+				Payload.channel_id, Payload.message_id, str(Payload.emoji)
+		)
 
 @bot.event
 async def on_raw_reaction_clear(Payload):
 	Infos_server = Get_Infos_server_from_payload(Payload)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		Channel_ID = Payload.channel_id
-		Message_ID = Payload.message_id
-		DB_manager.Reactions_clear(Reactions_table, Channel_ID, Message_ID)
+		DB_manager.Reactions_clear(Reactions_table, Payload.channel_id, Payload.message_id)
 
 ###############################################################################
 # Files
