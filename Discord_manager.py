@@ -113,7 +113,22 @@ async def Shutdown_Discord():
 		HTTP_session = None
 
 ###############################################################################
-# Handling chans
+# Servers
+###############################################################################
+
+def Get_Infos_server_from_payload(Payload):
+	# Ignore DMs
+	if Payload.guild_id is None:
+		return None
+	Infos_server = None
+	for Server in Config["Discord_servers"]:
+		if Server["Discord_ID"] == Payload.guild_id:
+			Infos_server = Server
+			break
+	return Infos_server
+
+###############################################################################
+# Chans
 ###############################################################################
 
 def Get_bridge_by_Discord_chan(Discord_chan_ID):
@@ -140,7 +155,7 @@ async def on_guild_channel_update(Before, After):
 	DB_manager.Register_Discord_chan(Chans_table, After.id, After.position, After.name)
 
 ###############################################################################
-# Handling users
+# Users
 ###############################################################################
 
 # on_user_update(Before, After) handles changes to a user’s global avatar.
@@ -177,7 +192,7 @@ def Discord_expiration_for_IRC_user(IRC_pseudo, Users):
 	return Expiration_period
 
 ###############################################################################
-# Handling messages
+# Messages
 ###############################################################################
 
 # Automatically delete messages relayed from IRC to Discord by the bot. Depending on the user’s
@@ -649,56 +664,57 @@ async def on_raw_message_delete(Payload):
 	)
 
 ###############################################################################
-# Handling reactions
+# Reactions
 ###############################################################################
 
-async def Handle_reactions(Payload, Action):
-	# Ignore DMs
-	if Payload.guild_id is None:
-		return
-	Infos_server = None
-	for Server in Config["Discord_servers"]:
-		if Server["Discord_ID"] == Payload.guild_id:
-			Infos_server = Server
-			break
-	if Infos_server is None:
-		return
-	Reactions_counting = Infos_server.get("Reactions_counting")
-	if not Reactions_counting or not Reactions_counting["Enable"]:
-		return
-	Table = Reactions_counting["Table"]
-	if Action == "Clear_all":
-		DB_manager.Reactions_clear(Table, Payload.channel_id, Payload.message_id)
-	else:
-		Emoji = str(Payload.emoji)
-		# Only handle emojis listed in the configuration
-		if Emoji not in Reactions_counting["Emojis"]:
-			return
-		if Action == "Addition":
-			DB_manager.Reactions_addition(Table, Payload.channel_id, Payload.message_id, Emoji)
-		elif Action == "Deletion":
-			DB_manager.Reactions_deletion(Table, Payload.channel_id, Payload.message_id, Emoji)
-		elif Action == "Clear_one":
-			DB_manager.Reactions_clear(Table, Payload.channel_id, Payload.message_id, Emoji)
+def Get_Reactions_table_from_Infos_server(Infos_server):
+	Table = None
+	Reactions_counting = Infos_server and Infos_server.get("Reactions_counting")
+	if Reactions_counting and Reactions_counting["Enable"]:
+		Table = Reactions_counting["Table"]
+	return Table
 
 @bot.event
 async def on_raw_reaction_add(Payload):
-	await Handle_reactions(Payload, "Addition")
+	Infos_server = Get_Infos_server_from_payload(Payload)
+	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
+	if Reactions_table:
+		Channel_ID = Payload.channel_id
+		Message_ID = Payload.message_id
+		Emoji = str(Payload.emoji)
+		DB_manager.Reactions_addition(Reactions_table, Channel_ID, Message_ID, Emoji)
 
 @bot.event
 async def on_raw_reaction_remove(Payload):
-	await Handle_reactions(Payload, "Deletion")
+	Infos_server = Get_Infos_server_from_payload(Payload)
+	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
+	if Reactions_table:
+		Channel_ID = Payload.channel_id
+		Message_ID = Payload.message_id
+		Emoji = str(Payload.emoji)
+		DB_manager.Reactions_deletion(Reactions_table, Channel_ID, Message_ID, Emoji)
 
 @bot.event
 async def on_raw_reaction_clear_emoji(Payload):
-	await Handle_reactions(Payload, "Clear_one")
+	Infos_server = Get_Infos_server_from_payload(Payload)
+	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
+	if Reactions_table:
+		Channel_ID = Payload.channel_id
+		Message_ID = Payload.message_id
+		Emoji = str(Payload.emoji)
+		DB_manager.Reactions_clear(Reactions_table, Channel_ID, Message_ID, Emoji)
 
 @bot.event
 async def on_raw_reaction_clear(Payload):
-	await Handle_reactions(Payload, "Clear_all")
+	Infos_server = Get_Infos_server_from_payload(Payload)
+	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
+	if Reactions_table:
+		Channel_ID = Payload.channel_id
+		Message_ID = Payload.message_id
+		DB_manager.Reactions_clear(Reactions_table, Channel_ID, Message_ID)
 
 ###############################################################################
-# Handling files
+# Files
 ###############################################################################
 
 # Register the original filename in Map_pending_downloads
