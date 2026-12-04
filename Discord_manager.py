@@ -87,7 +87,7 @@ async def on_command_error(Context, Error):
 	# Relay the error to IRC
 	if not IRC_enabled:
 		return
-	Bridge = Get_bridge_by_Discord_chan(Context.channel.id)
+	Bridge = Get_bridge_by_Discord_chan_ID(Context.channel.id)
 	if not Bridge:
 		return
 	IRC_chan = Bridge.get("IRC_chan")
@@ -131,11 +131,11 @@ def Get_Infos_server_from_payload(Payload):
 # Chans
 ###############################################################################
 
-def Get_bridge_by_Discord_chan(Discord_chan_ID):
+def Get_bridge_by_Discord_chan_ID(Discord_ID):
 	IRC_bridges = Config.get("IRC_bridges")
 	if IRC_bridges:
 		for Bridge in IRC_bridges:
-			if IRC_bridges[Bridge]["Discord_chan"] == Discord_chan_ID:
+			if IRC_bridges[Bridge]["Discord_ID"] == Discord_ID:
 				return IRC_bridges[Bridge]
 	return None
 
@@ -308,9 +308,9 @@ async def Rate_limiter_for_IRC(Buffer_key, Bridge, Author, Author_name):
 			if IRC_instance:
 				await IRC_instance.Relay_Discord_message(Bridge["IRC_chan"], Author_name, Message)
 	else:
-		Chan = bot.get_channel(Bridge["Discord_chan"])
+		Chan = bot.get_channel(Bridge["Discord_ID"])
 		if not Chan:
-			Chan = await bot.fetch_channel(Bridge["Discord_chan"])
+			Chan = await bot.fetch_channel(Bridge["Discord_ID"])
 		Language = Gears.Determine_language(Author_name)
 		Output = f"{Author.mention} " + L10n["DM_Error_too_many_messages"][Language]
 		await Chan.send(Output)
@@ -326,10 +326,10 @@ async def on_message(Message):
 	if Message.guild is not None:
 		Infos_server = Gears.Get_server_from_Discord_ID(Message.guild.id)
 	History_enabled = Infos_server and Infos_server["History"]["Enable"]
-	Discord_chan = Message.channel.id
+	Discord_ID = Message.channel.id
 	Bridge = None
 	if IRC_enabled:
-		Bridge = Get_bridge_by_Discord_chan(Discord_chan)
+		Bridge = Get_bridge_by_Discord_chan_ID(Discord_ID)
 	Author = Message.author
 	Author_name = Gears.Get_Discord_pseudo(Author)
 	if Message.type == discord.MessageType.pins_add:
@@ -357,7 +357,7 @@ async def on_message(Message):
 		Storage_folder = Infos_server["History"]["Storage_folder"]
 		await History.Message_added(
 				Infos_server["History"]["Messages_table"],
-				Storage_folder, Author_name, Discord_chan, Message, Text, Relayed_message
+				Storage_folder, Author_name, Discord_ID, Message, Text, Relayed_message
 		)
 		# No point in saving avatars for messages relayed via webhook, because they all have the
 		# same Author.id (Message.author.id), regardless of the IRC author
@@ -372,7 +372,7 @@ async def on_message(Message):
 		for Emoji in Infos_server["Reactions_counting"]["Emojis"]:
 			if Emoji in Message.content:
 				Addition_of_reactions(
-						Reactions_table, Discord_chan, Message.id,
+						Reactions_table, Discord_ID, Message.id,
 						"Addition_inside_message", Emoji, Message.content.count(Emoji)
 				)
 
@@ -427,7 +427,7 @@ async def on_message(Message):
 	print(f"[D] <{Author_name}> {Text}")
 	# To prevent (or rather limit) flood towards IRC
 	Now = time.monotonic()
-	Buffer_key = (Author.id, Discord_chan)
+	Buffer_key = (Author.id, Discord_ID)
 	# Get the existing entry for this message, or create a new one if it doesn’t exist
 	Buffer = Users_buffers.setdefault(Buffer_key, {"messages": [], "task": None})
 	Buffer["messages"].append((Now, Text))
@@ -495,7 +495,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 		return
 	Discord_server = None
 	Infos_server = None
-	Targets = await Gears.Get_target_chans(Bridge["Discord_chan"])
+	Targets = await Gears.Get_target_chans(Bridge["Discord_ID"])
 	if Targets["Discord_chan"] and Targets["Discord_chan"].guild:
 		Discord_server = Targets["Discord_chan"].guild
 		Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
@@ -634,9 +634,9 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 			traceback.print_stack()
 			return
 	else:
-		Chan = bot.get_channel(Bridge["Discord_chan"])
+		Chan = bot.get_channel(Bridge["Discord_ID"])
 		if not Chan:
-			Chan = await bot.fetch_channel(Bridge["Discord_chan"])
+			Chan = await bot.fetch_channel(Bridge["Discord_ID"])
 		Message = f"<**{IRC_nick}**> {Message}"
 		Sent_message = await Chan.send(Message, files=Files_for_Discord, suppress_embeds=True)
 

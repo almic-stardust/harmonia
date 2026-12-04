@@ -79,7 +79,7 @@ async def IRC_dispatcher(Bridge, User, Text):
 			"polls":	(Infos_polls,					True),
 	}
 
-	Targets = await Gears.Get_target_chans(Bridge["Discord_chan"])
+	Targets = await Gears.Get_target_chans(Bridge["Discord_ID"])
 	Language = Gears.Determine_language(User)
 	Parts = Text.split(maxsplit=1)
 	Command = Parts[0].replace("!", "")

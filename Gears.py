@@ -219,19 +219,21 @@ async def Get_Discord_user_on_server(Discord_server, Infos_user):
 # Chans
 ###############################################################################
 
-async def Get_target_chans(Discord_chan_ID):
+async def Get_target_chans(Discord_ID):
 	Targets = {
+			# Discord_chan corresponds to the Discord.py chan object
 			"Discord_chan": None,
+			# IRC_chan corresponds to the IRC chan name
 			"IRC_chan": None
 	}
 	# get_channel() gets the channel object from the bot’s cache. fetch_channel() gets it from
 	# Discord, meaning a network request
-	Targets["Discord_chan"] = Discord_manager.bot.get_channel(Discord_chan_ID)
+	Targets["Discord_chan"] = Discord_manager.bot.get_channel(Discord_ID)
 	if not Targets["Discord_chan"]:
-		Targets["Discord_chan"] = await Discord_manager.bot.fetch_channel(Discord_chan_ID)
+		Targets["Discord_chan"] = await Discord_manager.bot.fetch_channel(Discord_ID)
 	# Only look for an IRC chan when, on Discord’s side, it’s not a DM
 	if IRC_enabled and not isinstance(Targets["Discord_chan"], discord.DMChannel):
-		Bridge = Discord_manager.Get_bridge_by_Discord_chan(Discord_chan_ID)
+		Bridge = Discord_manager.Get_bridge_by_Discord_chan_ID(Discord_ID)
 		if Bridge:
 			Targets["IRC_chan"] = Bridge["IRC_chan"]
 	return Targets

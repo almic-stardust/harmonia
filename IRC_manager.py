@@ -11,10 +11,6 @@ import uuid
 from Config_manager import Config
 import Gears
 
-Expected_chans = set()
-for Bridge in Config["IRC_bridges"]:
-	IRC_chan = Config["IRC_bridges"][Bridge]["IRC_chan"]
-	Expected_chans.add(IRC_chan)
 Instance = None
 
 ###############################################################################

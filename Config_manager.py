@@ -169,12 +169,12 @@ Config["Enabled_sections"]["IRC_bridges"] = False
 if Config["Enabled_sections"]["IRC"]:
 	if "IRC_bridges" in Config:
 		Config["Enabled_sections"]["IRC_bridges"] = True
-		for IRC_chan, Infos_chan in Config["IRC_bridges"].items():
-			if "Discord_chan" not in Infos_chan or Infos_chan["Discord_chan"] in (None, ""):
-				print(f"[Config] Error: Key “Discord_chan” is missing or empty for “{IRC_chan}”.")
+		for IRC_chan, Infos_Discord in Config["IRC_bridges"].items():
+			if "Discord_ID" not in Infos_Discord or Infos_Discord["Discord_ID"] in (None, ""):
+				print(f"[Config] Error: Key “Discord_ID” is missing or empty for “{IRC_chan}”.")
 				sys.exit(1)
-			# Modify from: IRC_chan = {Discord_chan: X, Webhook: Y}
-			# 		   to: IRC_chan = {Discord_chan: X, Webhook: Y, IRC_chan: "IRC_chan"}
+			# Modify from: IRC_chan = {Discord_ID: X, Webhook: Y}
+			# 		   to: IRC_chan = {Discord_ID: X, Webhook: Y, IRC_chan: "IRC_chan"}
 			Config["IRC_bridges"][IRC_chan]["IRC_chan"] = f"#{IRC_chan}"
 	else:
 		Config["IRC_bridges"] = {}

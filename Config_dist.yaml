@@ -77,10 +77,10 @@ IRC:
 
 IRC_bridges:
   chan1:
-    Discord_chan:            ID_chan1
+    Discord_ID:              ID_chan1
     # If you want messages on Discord displayed as coming from the users instead of the bot.
     # See https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks
     Webhook:                 ""
   chan2:
-    Discord_chan:            ID_chan2
+    Discord_ID:              ID_chan2
     Webhook:                 ""
