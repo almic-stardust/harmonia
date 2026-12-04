@@ -665,12 +665,17 @@ async def on_raw_message_delete(Payload):
 	if Payload.guild_id is None:
 		return
 	Infos_server = Gears.Get_server_from_Discord_ID(Payload.guild_id)
-	if not Infos_server or not Infos_server["History"]["Enable"]:
+	if not Infos_server:
 		return
-	History.Message_deleted(
-			Infos_server["History"]["Messages_table"], Infos_server["History"]["Storage_folder"],
-			Payload.message_id
-	)
+	if Infos_server["History"]["Enable"]:
+		History.Message_deleted(
+				Infos_server["History"]["Messages_table"],
+				Infos_server["History"]["Storage_folder"],
+				Payload.message_id
+		)
+	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
+	if Reactions_table:
+		DB_manager.Reactions_clear(Reactions_table, Payload.channel_id, Payload.message_id)
 
 ###############################################################################
 # Reactions
@@ -694,9 +699,11 @@ async def on_raw_reaction_add(Payload):
 	Infos_server = Get_Infos_server_from_payload(Payload)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		Addition_of_reactions(Reactions_table,
-				Payload.channel_id, Payload.message_id, "Addition_by_reaction", str(Payload.emoji)
-		)
+		Emoji = str(Payload.emoji)
+		if Emoji in Infos_server["Reactions_counting"]["Emojis"]:
+			Addition_of_reactions(Reactions_table,
+					Payload.channel_id, Payload.message_id, "Addition_by_reaction", Emoji
+			)
 
 @bot.event
 async def on_raw_reaction_remove(Payload):
