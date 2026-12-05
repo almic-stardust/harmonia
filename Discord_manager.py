@@ -144,6 +144,14 @@ def Get_bridge_by_IRC_chan(IRC_chan):
 	return Config["IRC_bridges"].get(IRC_chan.lstrip("#"))
 
 @bot.event
+async def on_guild_channel_create(Chan):
+	Infos_server = Gears.Get_server_from_Discord_ID(Chan.guild.id)
+	if not Infos_server or not Infos_server["History"]["Enable"]:
+		return
+	Chans_table = Infos_server["History"]["Chans_table"]
+	DB_manager.Register_Discord_chan(Chans_table, Chan.id, Chan.position, Chan.name)
+
+@bot.event
 async def on_guild_channel_update(Before, After):
 	Infos_server = Gears.Get_server_from_Discord_ID(After.guild.id)
 	if not Infos_server or not Infos_server["History"]["Enable"]:
@@ -153,6 +161,14 @@ async def on_guild_channel_update(Before, After):
 		return
 	Chans_table = Infos_server["History"]["Chans_table"]
 	DB_manager.Register_Discord_chan(Chans_table, After.id, After.position, After.name)
+
+@bot.event
+async def on_guild_channel_delete(Chan):
+	Infos_server = Gears.Get_server_from_Discord_ID(Chan.guild.id)
+	if not Infos_server or not Infos_server["History"]["Enable"]:
+		return
+	Chans_table = Infos_server["History"]["Chans_table"]
+	DB_manager.Delete_Discord_chan(Chans_table, Chan.id)
 
 ###############################################################################
 # Users

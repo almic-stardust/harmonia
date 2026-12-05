@@ -386,6 +386,25 @@ def Register_Discord_chan(Table, ID, Position, Name):
 		Cursor.close()
 		Connection.close()
 
+def Delete_Discord_chan(Table, ID):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor()
+	try:
+		if not Table.isidentifier():
+			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Cursor.execute(f"""
+				DELETE FROM {Table}
+				WHERE id = %s""",
+				[ID]
+		)
+		Connection.commit()
+	except MySQLdb.Error as Error:
+		print(f"[DB] Error: {Error}")
+		sys.exit(1)
+	finally:
+		Cursor.close()
+		Connection.close()
+
 def Get_registered_Discord_chans(Table):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()

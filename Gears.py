@@ -45,14 +45,20 @@ async def Start_bot():
 	print(f"[Discord] Logged in as {Discord_manager.bot.user}")
 
 	# Don’t add non-essential circular dependencies to this module
-	from DB_manager import Register_Discord_chan
+	from DB_manager import Register_Discord_chan, Get_registered_Discord_chans, Delete_Discord_chan
 	# Synchronize all chans, so the DB can recover from missed events or temporary disconnections
 	for Connected_server in Discord_manager.bot.guilds:
 		Infos_server = Get_server_from_Discord_ID(Connected_server.id)
 		if Infos_server and Infos_server["History"]["Enable"]:
 			Chans_table = Infos_server["History"]["Chans_table"]
+			Current_chan_IDs = set()
 			for Chan in Connected_server.channels:
 				Register_Discord_chan(Chans_table, Chan.id, Chan.position, Chan.name)
+				Current_chan_IDs.add(Chan.id)
+			Registered_chan_IDs = Get_registered_Discord_chans(Chans_table)
+			for Chan_ID in Registered_chan_IDs:
+				if Chan_ID not in Current_chan_IDs:
+					Delete_Discord_chan(Chans_table, Chan_ID)
 
 	# Start background tasks
 	if Users_enabled:
