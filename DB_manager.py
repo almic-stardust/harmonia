@@ -21,7 +21,7 @@ def Connect_DB():
 		sys.exit(1)
 
 ###############################################################################
-# Handling history
+# History
 ###############################################################################
 
 def History_update_filename(Table, Old_filename, New_filename):
@@ -331,38 +331,9 @@ def History_fetch_message(Table, Message_ID):
 		Cursor.close()
 		Connection.close()
 
-def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
-	Connection = Connect_DB()
-	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
-	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
-		Query = f"""
-			SELECT
-				message_id,
-				reply_to,
-				user,
-				content_history,
-				reactions,
-				creation_date,
-				deletion_date
-			FROM {Table}
-			WHERE chan_id = %s"""
-		Values = [Chan_ID]
-		if Before is not None:
-			Query += " AND creation_date < %s"
-			Values.append(Before)
-		Query += " ORDER BY creation_date DESC LIMIT %s"
-		Values.append(Limit)
-		Cursor.execute(Query, Values)
-		Result = Cursor.fetchall()
-		return list(Result)
-	except MySQLdb.Error as error:
-		print(f"[DB] Error: {error}")
-		raise
-	finally:
-		Cursor.close()
-		Connection.close()
+###############################################################################
+# Display history
+###############################################################################
 
 def Register_Discord_chan(Table, ID, Position, Name):
 	Connection = Connect_DB()
@@ -421,8 +392,41 @@ def Get_registered_Discord_chans(Table):
 		Cursor.close()
 		Connection.close()
 
+def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
+	try:
+		if not Table.isidentifier():
+			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Query = f"""
+			SELECT
+				message_id,
+				reply_to,
+				user,
+				content_history,
+				reactions,
+				creation_date,
+				deletion_date
+			FROM {Table}
+			WHERE chan_id = %s"""
+		Values = [Chan_ID]
+		if Before is not None:
+			Query += " AND creation_date < %s"
+			Values.append(Before)
+		Query += " ORDER BY creation_date DESC LIMIT %s"
+		Values.append(Limit)
+		Cursor.execute(Query, Values)
+		Result = Cursor.fetchall()
+		return list(Result)
+	except MySQLdb.Error as error:
+		print(f"[DB] Error: {error}")
+		raise
+	finally:
+		Cursor.close()
+		Connection.close()
+
 ###############################################################################
-# Handling reactions
+# Reactions
 ###############################################################################
 
 def Reactions_addition(Table, Chan_ID, Message_ID, Emoji, Count):
@@ -494,7 +498,7 @@ def Reactions_clear(Table, Chan_ID, Message_ID, Emoji=None):
 		Connection.close()
 
 ###############################################################################
-# Handling IRC
+# IRC
 ###############################################################################
 
 def Messages_potentially_expired(Table):
@@ -550,7 +554,7 @@ def Mark_message_expired(Table, Message_ID):
 		Connection.close()
 
 ###############################################################################
-# Handling users
+# Users
 ###############################################################################
 
 def Users_check_presence(Table, Infos_user):
@@ -839,7 +843,7 @@ def Users_update_avatar_URL(Table, Discord_ID, Avatar_URL):
 		Connection.close()
 
 ###############################################################################
-# Handling polls
+# Polls
 ###############################################################################
 
 def Polls_create(Table, User, Question, Choices):
