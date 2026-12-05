@@ -9,7 +9,7 @@ with open("Config.yaml", "r") as File:
 Config["Enabled_sections"] = {}
 
 ###############################################################################
-# Required sections
+# General: required sections
 ###############################################################################
 
 Required = {
@@ -38,7 +38,7 @@ for Section, Keys in Required.items():
 			sys.exit(1)
 
 ###############################################################################
-# Optional sections
+# General: optional sections
 ###############################################################################
 
 if "Server_timezone" not in Config:
@@ -75,10 +75,16 @@ for Section, Keys in Optional.items():
 			sys.exit(1)
 
 ###############################################################################
-# Special cases
+# Localization
 ###############################################################################
 
-# History is configured independently for each Discord server
+with open("Localization.yaml", "r") as File:
+	L10n = yaml.safe_load(File)
+
+###############################################################################
+# Specific configuration for Discord servers
+###############################################################################
+
 if not Config["Discord_servers"] or not isinstance(Config["Discord_servers"], list):
 	print('[Config] Error: You must define as least one Discord server (as a YAML list)')
 	sys.exit(1)
@@ -112,9 +118,6 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 		sys.exit(1)
 	Server["Discord_ID"] = Server_ID
 	Server_IDs_already_processed.add(Server_ID)
-	if not isinstance(Server["History"], dict):
-		print(f"[Config] Error: “{Name}.History” must be a YAML mapping.")
-		sys.exit(1)
 
 	# Logging chan is optional
 	if Server.get("Log_chan_ID") not in (None, ""):
@@ -127,21 +130,25 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 			print(f"[Config] Error: “{Name}.Log_chan_ID” must be a valid Discord chan ID.")
 			sys.exit(1)
 
-	History = Server["History"]
-	if "Enable" not in History or not isinstance(History["Enable"], bool):
-		print(f"[Config] Error: “{Name}.History.Enable” is missing or invalid (must be True or False)).")
-		sys.exit(1)
-	if History["Enable"]:
-		for Key in ("Chans_table", "Messages_table", "Storage_folder", "Storage_URL"):
-			if Key not in History or History[Key] in (None, ""):
-				print(f"[Config] Error: History is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
-				sys.exit(1)
-		for Key in ("Chans_table", "Messages_table"):
-			if not str(History[Key]).isidentifier():
-				print(f"[Config] Error: “{Name}.History.{Key}” must be a valid SQL table identifier.")
-				sys.exit(1)
+	# History is optional
+	History = None
+	if "History" in Server and isinstance(Server["History"], dict):
+		History = Server["History"]
+	if History:
+		if "Enable" not in History or not isinstance(History["Enable"], bool):
+			print(f"[Config] Error: “{Name}.History.Enable” is missing or invalid (must be True or False)).")
+			sys.exit(1)
+		if History["Enable"]:
+			for Key in ("Chans_table", "Messages_table", "Storage_folder", "Storage_URL"):
+				if Key not in History or History[Key] in (None, ""):
+					print(f"[Config] Error: History is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
+					sys.exit(1)
+			for Key in ("Chans_table", "Messages_table"):
+				if not str(History[Key]).isidentifier():
+					print(f"[Config] Error: “{Name}.History.{Key}” must be a valid SQL table identifier.")
+					sys.exit(1)
 
-	# Reaction counting is optionnal
+	# Reaction counting is optional
 	Reactions = None
 	if "Reactions_counting" in Server and isinstance(Server["Reactions_counting"], dict):
 		Reactions = Server["Reactions_counting"]
@@ -167,6 +174,10 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 				print(f"[Config] Error: Duplicate emojis in “{Name}.Reactions_counting.Emojis”.")
 				sys.exit(1)
 
+###############################################################################
+# IRC
+###############################################################################
+
 Config["Enabled_sections"]["IRC"] = False
 if "IRC" in Config:
 	Config["Enabled_sections"]["IRC"] = True
@@ -189,10 +200,3 @@ if Config["Enabled_sections"]["IRC"]:
 			Config["IRC_bridges"][IRC_chan]["IRC_chan"] = f"#{IRC_chan}"
 	else:
 		Config["IRC_bridges"] = {}
-
-###############################################################################
-# Localization
-###############################################################################
-
-with open("Localization.yaml", "r") as File:
-	L10n = yaml.safe_load(File)
