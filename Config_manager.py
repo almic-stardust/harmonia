@@ -116,12 +116,23 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 		print(f"[Config] Error: “{Name}.History” must be a YAML mapping.")
 		sys.exit(1)
 
+	# Logging chan is optional
+	if Server.get("Log_chan_ID") not in (None, ""):
+		try:
+			Server["Log_chan_ID"] = int(Server["Log_chan_ID"])
+		except (TypeError, ValueError):
+			print(f"[Config] Error: “{Name}.Log_chan_ID” must be a valid Discord chan ID.")
+			sys.exit(1)
+		if Server["Log_chan_ID"] <= 0:
+			print(f"[Config] Error: “{Name}.Log_chan_ID” must be a valid Discord chan ID.")
+			sys.exit(1)
+
 	History = Server["History"]
 	if "Enable" not in History or not isinstance(History["Enable"], bool):
 		print(f"[Config] Error: “{Name}.History.Enable” is missing or invalid (must be True or False)).")
 		sys.exit(1)
 	if History["Enable"]:
-		for Key in ("Sync_old", "Chans_table", "Messages_table", "Storage_folder", "Storage_URL"):
+		for Key in ("Chans_table", "Messages_table", "Storage_folder", "Storage_URL"):
 			if Key not in History or History[Key] in (None, ""):
 				print(f"[Config] Error: History is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
 				sys.exit(1)

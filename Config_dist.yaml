@@ -1,5 +1,5 @@
 # You must restart the bot if you modify this file. And if you use the web display of the history,
-# don’t forget Uvicorn.
+# don’t forget Uvicorn
 
 Server_timezone:             "Europe/Paris"
 
@@ -32,10 +32,11 @@ Localization:
 Discord_servers:
   - Name:                    "server1"
     Discord_ID:              ID_server1
+    # An optional logging chan, for reporting member arrivals/departures, counted reactions, etc. If
+    # you fill in this field, the corresponding chan must have been created on Discord.
+    Log_chan_ID:             ID_chan
     History:
       Enable:                True/False
-      # When the bot is added to a new server, should it save the existing history?
-      Sync_old:              True/False
       Chans_table:           "bot_server1_chans"
       Messages_table:        "bot_server1_messages"
       Storage_folder:        "/path/to/bot_files/server1"
@@ -52,7 +53,6 @@ Discord_servers:
     Discord_ID:              ID_server2
     History:
       Enable:                True/False
-      Sync_old:              True/False
       Chans_table:           "bot_server2_chans"
       Messages_table:        "bot_server2_messages"
       Storage_folder:        "/path/to/bot_files/server2"
@@ -78,7 +78,7 @@ IRC:
 IRC_bridges:
   chan1:
     Discord_ID:              ID_chan1
-    # If you want messages on Discord displayed as coming from the users instead of the bot.
+    # If you want messages on Discord displayed as coming from the users instead of the bot
     # See https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks
     Webhook:                 ""
   chan2:

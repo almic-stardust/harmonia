@@ -174,6 +174,18 @@ async def on_guild_channel_delete(Chan):
 # Users
 ###############################################################################
 
+@bot.event
+async def on_member_join(Member):
+	Output = f"{Member.display_name} ({Member.name}) " + L10n["User_join"]["English"]
+	await Send_log(Member.guild, Output)
+
+# Discord doesn’t provide separate events to distinguish between voluntary departure, and actions by
+# the moderators. Therefore on_member_remove() includes cases where members are kicked or banned.
+@bot.event
+async def on_member_remove(Member):
+	Output = f"{Member.display_name} ({Member.name}) " + L10n["User_left"]["English"]
+	await Send_log(Member.guild, Output)
+
 # on_user_update(Before, After) handles changes to a user’s global avatar.
 # on_member_update(Before, After) handles changes to a member’s server-specific avatar
 @bot.event
@@ -352,10 +364,9 @@ async def on_message(Message):
 		Text = Message.system_content
 	else:
 		Text = Message.content
-	User_join = False
+	# Handled via on_member_join()
 	if Message.type == discord.MessageType.new_member:
-		User_join = True
-		Text = "Joined the server."
+		return
 
 	Relayed_message = False
 	# If the message comes from IRC to Discord, through a webhook
@@ -415,8 +426,6 @@ async def on_message(Message):
 		return
 	# After this point, the bot ignores its own messages
 	if Author == bot.user:
-		return
-	if User_join:
 		return
 
 	# Prepare the message, and relay it from Discord to IRC
@@ -692,6 +701,29 @@ async def on_raw_message_delete(Payload):
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
 		DB_manager.Reactions_clear(Reactions_table, Payload.channel_id, Payload.message_id)
+
+###############################################################################
+# Logging chan
+###############################################################################
+
+async def Send_log(Discord_server, Message):
+	Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+	if not Infos_server:
+		return
+	Log_chan_ID = Infos_server.get("Log_chan_ID")
+	if not Log_chan_ID:
+		return
+	Log_chan = bot.get_channel(Log_chan_ID)
+	if not Log_chan:
+		try:
+			Log_chan = await bot.fetch_channel(Log_chan_ID)
+		except (discord.NotFound, discord.Forbidden):
+			print(
+					"[Discord_m] Error: Can’t access log chan "
+					f"{Log_chan_ID} for server {Infos_server['Name']}."
+			)
+			return
+	await Log_chan.send(Message)
 
 ###############################################################################
 # Reactions
