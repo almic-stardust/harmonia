@@ -119,6 +119,19 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 	Server["Discord_ID"] = Server_ID
 	Server_IDs_already_processed.add(Server_ID)
 
+	# Optional: default language for this Discord server
+	if Server.get("Default_language") not in (None, ""):
+		if not Config["Enabled_sections"]["Localization"]:
+			print(f"[Config] Error: “{Name}.Default_language” can’t be set because localization isn’t enabled.")
+			sys.exit(1)
+		if Server["Default_language"] not in Config["Localization"]["Available_languages"]:
+			print(f"[Config] Error: “{Name}.Default_language” must be one of the languages listed in “Localization.Available_languages”.")
+			sys.exit(1)
+	elif Config["Enabled_sections"]["Localization"]:
+		Server["Default_language"] = Config["Localization"]["Default_language"]
+	else:
+		Server["Default_language"] = "English"
+
 	# Logging chan is optional
 	if Server.get("Log_chan_ID") not in (None, ""):
 		try:

@@ -176,15 +176,19 @@ async def on_guild_channel_delete(Chan):
 
 @bot.event
 async def on_member_join(Member):
-	Output = f"{Member.display_name} ({Member.name}) " + L10n["User_join"]["English"]
-	await Send_log(Member.guild, Output)
+	await Send_log(
+			Member.guild.id, "DM_User_join",
+			Display_name=Member.display_name, Username=Member.name
+	)
 
 # Discord doesn’t provide separate events to distinguish between voluntary departure, and actions by
 # the moderators. Therefore on_member_remove() includes cases where members are kicked or banned.
 @bot.event
 async def on_member_remove(Member):
-	Output = f"{Member.display_name} ({Member.name}) " + L10n["User_left"]["English"]
-	await Send_log(Member.guild, Output)
+	await Send_log(
+			Member.guild.id, "DM_User_left",
+			Display_name=Member.display_name, Username=Member.name
+	)
 
 # on_user_update(Before, After) handles changes to a user’s global avatar.
 # on_member_update(Before, After) handles changes to a member’s server-specific avatar
@@ -706,10 +710,11 @@ async def on_raw_message_delete(Payload):
 # Logging chan
 ###############################################################################
 
-async def Send_log(Discord_server, Message):
-	Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+async def Send_log(Discord_server_ID, Translation_key, **Format_args):
+	Infos_server = Gears.Get_server_from_Discord_ID(Discord_server_ID)
 	if not Infos_server:
 		return
+	Server_language = Infos_server["Default_language"]
 	Log_chan_ID = Infos_server.get("Log_chan_ID")
 	if not Log_chan_ID:
 		return
@@ -723,6 +728,8 @@ async def Send_log(Discord_server, Message):
 					f"{Log_chan_ID} for server {Infos_server['Name']}."
 			)
 			return
+	Message = L10n[Translation_key][Server_language]
+	Message = Message.format(**Format_args)
 	await Log_chan.send(Message)
 
 ###############################################################################

@@ -1,12 +1,12 @@
 # You must restart the bot if you modify this file.
 
 # Discord_manager
-User_join:
-  English: "has joined the server."
-  French: "a rejoint le serveur."
-User_left:
-  English: "has left the server."
-  French: "a quitté le serveur."
+DM_User_join:
+  English: "{Display_name} ({Username}) has joined the server."
+  French: "{Display_name} ({Username}) a rejoint le serveur."
+DM_User_left:
+  English: "{Display_name} ({Username}) has left the server."
+  French: "{Display_name} ({Username}) a quitté le serveur."
 DM_Error_too_many_messages:
   English: "Error: What you sent would result in too much to relay on IRC in a short time. So nothing was forwarded."
   French: "Erreur : Ce que vous avez envoyé résulterait trop de messages à relayer sur IRC sur une courte durée. Donc rien n'a été transmis."

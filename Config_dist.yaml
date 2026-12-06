@@ -32,6 +32,8 @@ Localization:
 Discord_servers:
   - Name:                    "server1"
     Discord_ID:              ID_server1
+    # If the default language on this server differs from the bot’s overall default language
+    Default_language:        "French"
     # An optional logging chan, for reporting member arrivals/departures, counted reactions, etc. If
     # you fill in this field, the corresponding chan must have been created on Discord.
     Log_chan_ID:             ID_chan
