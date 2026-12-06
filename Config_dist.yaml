@@ -24,6 +24,7 @@ Mail:
   Bot_address:               ""
 
 Localization:
+  File:                      "/path/to/File.yaml"
   Default_language:          "English"
   Available_languages:
     - English

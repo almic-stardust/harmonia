@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import sys
+from pathlib import Path
 import yaml
 
 with open("Config.yaml", "r") as File:
@@ -24,6 +25,10 @@ Required = {
 		"password",
 		"database",
 	),
+	"Localization": (
+		"Default_language",
+		"Available_languages",
+	),
 }
 
 for Section, Keys in Required.items():
@@ -36,6 +41,55 @@ for Section, Keys in Required.items():
 			if Section == "Discord" and Key == "Token":
 				print("See https://discordpy.readthedocs.io/en/stable/discord.html")
 			sys.exit(1)
+
+###############################################################################
+# Localization
+###############################################################################
+
+# Select and load the localization file
+Localization = Config["Localization"]
+Localization_file = Localization.get("File")
+Config_path = Path("Config.yaml").resolve()
+if Localization_file not in (None, ""):
+	if not isinstance(Localization_file, str):
+		print("[Config] Error: “Localization.File” must be a YAML file path.")
+		sys.exit(1)
+	Localization_path = Path(Localization_file)
+	if not Localization_path.is_absolute():
+		Localization_path = Config_path.parent / Localization_path
+	if Localization_path.suffix.lower() not in (".yaml", ".yml"):
+		print("[Config] Error: “Localization.File” must point to a YAML file.")
+		sys.exit(1)
+else:
+	Localization_path = Config_path.parent / "Localization.yaml"
+try:
+	with Localization_path.open("r", encoding="utf-8") as File:
+		L10n = yaml.safe_load(File)
+except FileNotFoundError:
+	print(f"[Config] Error: Localization file “{Localization_path}” doesn’t exist.")
+	sys.exit(1)
+except (OSError, UnicodeDecodeError, yaml.YAMLError) as Error:
+	print(f"[Config] Error: Can’t load localization file “{Localization_path}”: {Error}")
+	sys.exit(1)
+if not isinstance(L10n, dict):
+	print(f"[Config] Error: Localization file “{Localization_path}” must contain a YAML mapping.")
+	sys.exit(1)
+
+# Validate available languages
+Available_languages = Localization["Available_languages"]
+if not isinstance(Available_languages, list) or not Available_languages:
+	print("[Config] Error: “Localization.Available_languages” must be a non-empty YAML list.")
+	sys.exit(1)
+if len(Available_languages) != len(set(Available_languages)):
+	print("[Config] Error: Duplicate languages in “Localization.Available_languages”.")
+	sys.exit(1)
+for Language in Available_languages:
+	if not isinstance(Language, str) or not Language:
+		print("[Config] Error: Every entry in “Localization.Available_languages” must be a non-empty string.")
+		sys.exit(1)
+if Localization["Default_language"] not in Available_languages:
+	print("[Config] Error: “Localization.Default_language” must be one of the languages listed in “Localization.Available_languages”.")
+	sys.exit(1)
 
 ###############################################################################
 # General: optional sections
@@ -51,10 +105,6 @@ Optional = {
 	),
 	"Users": (
 		"Table",
-	),
-	"Localization": (
-		"Default_language",
-		"Available_languages",
 	),
 	"Polls": (
 		"Table",
@@ -75,18 +125,11 @@ for Section, Keys in Optional.items():
 			sys.exit(1)
 
 ###############################################################################
-# Localization
-###############################################################################
-
-with open("Localization.yaml", "r") as File:
-	L10n = yaml.safe_load(File)
-
-###############################################################################
 # Specific configuration for Discord servers
 ###############################################################################
 
 if not Config["Discord_servers"] or not isinstance(Config["Discord_servers"], list):
-	print('[Config] Error: You must define as least one Discord server (as a YAML list)')
+	print("[Config] Error: You must define as least one Discord server (as a YAML list)")
 	sys.exit(1)
 Server_names_already_processed = set()
 Server_IDs_already_processed = set()
@@ -104,7 +147,7 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 		print(f"[Config] Error: Duplicate server name “{Name}”.")
 		sys.exit(1)
 	Server_names_already_processed.add(Name)
-	for Key in ("Discord_ID", "History"):
+	for Key in ("Discord_ID", ):
 		if Key not in Server or Server[Key] in (None, ""):
 			print(f"[Config] Error: “{Name}” is missing required key “{Key}”.")
 			sys.exit(1)
@@ -121,18 +164,13 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 
 	# Optional: default language for this Discord server
 	if Server.get("Default_language") not in (None, ""):
-		if not Config["Enabled_sections"]["Localization"]:
-			print(f"[Config] Error: “{Name}.Default_language” can’t be set because localization isn’t enabled.")
-			sys.exit(1)
 		if Server["Default_language"] not in Config["Localization"]["Available_languages"]:
 			print(f"[Config] Error: “{Name}.Default_language” must be one of the languages listed in “Localization.Available_languages”.")
 			sys.exit(1)
-	elif Config["Enabled_sections"]["Localization"]:
-		Server["Default_language"] = Config["Localization"]["Default_language"]
 	else:
-		Server["Default_language"] = "English"
+		Server["Default_language"] = Config["Localization"]["Default_language"]
 
-	# Logging chan is optional
+	# Optional: logging chan
 	if Server.get("Log_chan_ID") not in (None, ""):
 		try:
 			Server["Log_chan_ID"] = int(Server["Log_chan_ID"])
@@ -143,7 +181,7 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 			print(f"[Config] Error: “{Name}.Log_chan_ID” must be a valid Discord chan ID.")
 			sys.exit(1)
 
-	# History is optional
+	# Optional: history
 	History = None
 	if "History" in Server and isinstance(Server["History"], dict):
 		History = Server["History"]
@@ -160,8 +198,10 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 				if not str(History[Key]).isidentifier():
 					print(f"[Config] Error: “{Name}.History.{Key}” must be a valid SQL table identifier.")
 					sys.exit(1)
+	else:
+		Server.setdefault("History", {})["Enable"] = False
 
-	# Reaction counting is optional
+	# Optional: reaction counting
 	Reactions = None
 	if "Reactions_counting" in Server and isinstance(Server["Reactions_counting"], dict):
 		Reactions = Server["Reactions_counting"]
