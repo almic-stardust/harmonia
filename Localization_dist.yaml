@@ -387,3 +387,55 @@ CM_Polls_info_result_blanks:
 CM_Polls_info_choices_without_votes:
   English: "Choices without a vote:"
   French: "Choix sans vote :"
+
+# Clear reaction counting
+RC_Clear_one:
+  English: "A moderator removed all {Emoji} from [this message]({Message_link})"
+  French: "Un modérateur a enlevé tous les {Emoji} from [ce message]({Message_link})"
+RC_Clear_all:
+  English: "A moderator removed all the reactions that had been added to [this message]({Message_link})"
+  French: "Un modérateur a enlevé toutes les réactions qui avaient été ajoutées à [ce message]({Message_link})"
+
+# Reaction counting for 👍
+RC_👍_Only_one:
+  English: "a"
+  French: "un"
+RC_👍_Addition:
+  English: "{Display_name} gave {Number} 👍 in [this message]({Message_link})"
+  French: "{Display_name} a donné {Number} 👍 dans [ce message]({Message_link})"
+RC_👍_Deletion:
+  English: "Someone removed {Number} 👍 from [this message]({Message_link})"
+  French: "Quelqu’un a enlevé {Number} 👍 de [ce message]({Message_link})"
+
+# Reaction counting for 💯
+RC_💯_Only_one:
+  English: "a"
+  French: "un"
+RC_💯_Addition:
+  English: "{Display_name} put {Number} 💯 in [this message]({Message_link})"
+  French: "{Display_name} a mis {Number} 💯 dans [ce message]({Message_link})"
+RC_💯_Deletion:
+  English: "Bad grade? Someone removed {Number} 💯 from [this message]({Message_link})"
+  French: "Mauvaise note ? Quelqu’un a enlevé {Number} 💯 de [ce message]({Message_link})"
+
+# Reaction counting for 🎉
+RC_🎉_Only_one:
+  English: "some"
+  French: "des"
+RC_🎉_Addition:
+  English: "{Display_name} threw {Number} 🎉 in [this message]({Message_link})"
+  French: "{Display_name} a jeté {Number} 🎉 dans [ce message]({Message_link})"
+RC_🎉_Deletion:
+  English: "Party’s over! Someone removed {Number} 🎉 from [this message]({Message_link})"
+  French: "La fête est finie ! Quelqu’un a enlevé {Number} 🎉 de [ce message]({Message_link})"
+
+# Reaction counting for 🛟
+RC_🛟_Only_one:
+  English: "a"
+  French: "une"
+RC_🛟_Addition:
+  English: "{Display_name} threw {Number} 🛟 in [this message]({Message_link})"
+  French: "{Display_name} a lancé {Number} 🛟 dans [ce message]({Message_link})"
+RC_🛟_Deletion:
+  English: "Letting you sink? Someone removed {Number} 🛟 from [this message]({Message_link})"
+  French: "On vous laisse couler ? Quelqu’un a enlevé {Number} 🛟 de [ce message]({Message_link})"

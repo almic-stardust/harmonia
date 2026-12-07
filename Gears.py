@@ -147,6 +147,7 @@ async def Wait_for_events(*Events):
 ###############################################################################
 
 def Get_server_from_Discord_ID(Server_ID):
+	# Ignore DMs
 	if Server_ID is None:
 		return None
 	try:

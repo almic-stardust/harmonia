@@ -113,21 +113,6 @@ async def Shutdown_Discord():
 		HTTP_session = None
 
 ###############################################################################
-# Servers
-###############################################################################
-
-def Get_Infos_server_from_payload(Payload):
-	# Ignore DMs
-	if Payload.guild_id is None:
-		return None
-	Infos_server = None
-	for Server in Config["Discord_servers"]:
-		if Server["Discord_ID"] == Payload.guild_id:
-			Infos_server = Server
-			break
-	return Infos_server
-
-###############################################################################
 # Chans
 ###############################################################################
 
@@ -358,10 +343,10 @@ async def on_message(Message):
 	if Message.guild is not None:
 		Infos_server = Gears.Get_server_from_Discord_ID(Message.guild.id)
 	History_enabled = Infos_server and Infos_server["History"]["Enable"]
-	Discord_ID = Message.channel.id
+	Chan_ID = Message.channel.id
 	Bridge = None
 	if IRC_enabled:
-		Bridge = Get_bridge_by_Discord_chan_ID(Discord_ID)
+		Bridge = Get_bridge_by_Discord_chan_ID(Chan_ID)
 	Author = Message.author
 	Author_name = Gears.Get_Discord_pseudo(Author)
 	if Message.type == discord.MessageType.pins_add:
@@ -388,7 +373,7 @@ async def on_message(Message):
 		Storage_folder = Infos_server["History"]["Storage_folder"]
 		await History.Message_added(
 				Infos_server["History"]["Messages_table"],
-				Storage_folder, Author_name, Discord_ID, Message, Text, Relayed_message
+				Storage_folder, Author_name, Chan_ID, Message, Text, Relayed_message
 		)
 		# No point in saving avatars for messages relayed via webhook, because they all have the
 		# same Author.id (Message.author.id), regardless of the IRC author
@@ -399,12 +384,13 @@ async def on_message(Message):
 			)
 
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
-	if Reactions_table:
+	# Don’t count what comes from the bot
+	if Reactions_table and Author != bot.user:
 		for Emoji in Infos_server["Reactions_counting"]["Emojis"]:
 			if Emoji in Message.content:
-				Addition_of_reactions(
-						Reactions_table, Discord_ID, Message.id,
-						"Addition_inside_message", Emoji, Message.content.count(Emoji)
+				await Addition_of_reactions(
+						Reactions_table, Message.guild.id, Chan_ID, Message.id,
+						Author, Emoji, Message.content.count(Emoji)
 				)
 
 	# Commands must begin with a letter, don’t react to “!!!” or “!?”
@@ -456,7 +442,7 @@ async def on_message(Message):
 	print(f"[D] <{Author_name}> {Text}")
 	# To prevent (or rather limit) flood towards IRC
 	Now = time.monotonic()
-	Buffer_key = (Author.id, Discord_ID)
+	Buffer_key = (Author.id, Chan_ID)
 	# Get the existing entry for this message, or create a new one if it doesn’t exist
 	Buffer = Users_buffers.setdefault(Buffer_key, {"messages": [], "task": None})
 	Buffer["messages"].append((Now, Text))
@@ -710,7 +696,7 @@ async def on_raw_message_delete(Payload):
 # Logging chan
 ###############################################################################
 
-async def Send_log(Discord_server_ID, Translation_key, **Format_args):
+async def Send_log(Discord_server_ID, Translation_key, Emoji_key, **Format_args):
 	Infos_server = Gears.Get_server_from_Discord_ID(Discord_server_ID)
 	if not Infos_server:
 		return
@@ -728,6 +714,8 @@ async def Send_log(Discord_server_ID, Translation_key, **Format_args):
 					f"{Log_chan_ID} for server {Infos_server['Name']}."
 			)
 			return
+	if Emoji_key and Format_args.get("Number") == 1:
+		Format_args["Number"] = L10n[f"RC_{Emoji_key}_Only_one"][Server_language]
 	Message = L10n[Translation_key][Server_language]
 	Message = Message.format(**Format_args)
 	await Log_chan.send(Message)
@@ -743,47 +731,66 @@ def Get_Reactions_table_from_Infos_server(Infos_server):
 		Table = Reactions_counting["Table"]
 	return Table
 
-def Addition_of_reactions(Reactions_table, Chan_ID, Message_ID, Action, Emoji, Count=None):
-	if Action == "Addition_by_reaction":
-		DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, 1)
-	if Action == "Addition_inside_message":
-		DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, Count)
+async def Addition_of_reactions(Reactions_table, Server_ID, Chan_ID, Message_ID, Author, Emoji, Number=1):
+	DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, Number)
+	Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
+	await Send_log(
+			Server_ID, f"RC_{Emoji}_Addition", Emoji,
+			Display_name=Author.display_name, Number=Number, Message_link=Message_link
+	)
 
 @bot.event
 async def on_raw_reaction_add(Payload):
-	Infos_server = Get_Infos_server_from_payload(Payload)
+	Server_ID = Payload.guild_id
+	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
 		Emoji = str(Payload.emoji)
 		if Emoji in Infos_server["Reactions_counting"]["Emojis"]:
-			Addition_of_reactions(Reactions_table,
-					Payload.channel_id, Payload.message_id, "Addition_by_reaction", Emoji
+			await Addition_of_reactions(
+					Reactions_table, Server_ID, Payload.channel_id, Payload.message_id,
+					Payload.member, Emoji
 			)
 
 @bot.event
 async def on_raw_reaction_remove(Payload):
-	Infos_server = Get_Infos_server_from_payload(Payload)
+	Server_ID = Payload.guild_id
+	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		DB_manager.Reactions_deletion(Reactions_table,
-				Payload.channel_id, Payload.message_id, str(Payload.emoji)
+		Chan_ID = Payload.channel_id
+		Message_ID = Payload.message_id
+		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
+		Emoji = str(Payload.emoji)
+		DB_manager.Reactions_deletion(Reactions_table, Chan_ID, Message_ID, Emoji)
+		await Send_log(
+				Server_ID, f"RC_{Emoji}_Deletion", Emoji, Number=1, Message_link=Message_link
 		)
 
 @bot.event
 async def on_raw_reaction_clear_emoji(Payload):
-	Infos_server = Get_Infos_server_from_payload(Payload)
+	Server_ID = Payload.guild_id
+	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		DB_manager.Reactions_clear(Reactions_table,
-				Payload.channel_id, Payload.message_id, str(Payload.emoji)
-		)
+		Chan_ID = Payload.channel_id
+		Message_ID = Payload.message_id
+		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
+		Emoji = str(Payload.emoji)
+		DB_manager.Reactions_clear(Reactions_table, Chan_ID, Message_ID, Emoji)
+		await Send_log(Server_ID, f"RC_Clear_one", None, Emoji=Emoji, Message_link=Message_link)
 
 @bot.event
 async def on_raw_reaction_clear(Payload):
-	Infos_server = Get_Infos_server_from_payload(Payload)
+	Server_ID = Payload.guild_id
+	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		DB_manager.Reactions_clear(Reactions_table, Payload.channel_id, Payload.message_id)
+		Chan_ID = Payload.channel_id
+		Message_ID = Payload.message_id
+		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
+		DB_manager.Reactions_clear(Reactions_table, Chan_ID, Message_ID)
+		await Send_log(Server_ID, f"RC_Clear_all", None, Message_link=Message_link)
 
 ###############################################################################
 # Files
