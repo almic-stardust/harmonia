@@ -130,7 +130,7 @@ def Get_bridge_by_IRC_chan(IRC_chan):
 
 @bot.event
 async def on_guild_channel_create(Chan):
-	Infos_server = Gears.Get_server_from_Discord_ID(Chan.guild.id)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Chan.guild.id)
 	if not Infos_server or not Infos_server["History"]["Enable"]:
 		return
 	Chans_table = Infos_server["History"]["Chans_table"]
@@ -138,7 +138,7 @@ async def on_guild_channel_create(Chan):
 
 @bot.event
 async def on_guild_channel_update(Before, After):
-	Infos_server = Gears.Get_server_from_Discord_ID(After.guild.id)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(After.guild.id)
 	if not Infos_server or not Infos_server["History"]["Enable"]:
 		return
 	# Ignore changes unrelated to what is stored in the DB
@@ -149,7 +149,7 @@ async def on_guild_channel_update(Before, After):
 
 @bot.event
 async def on_guild_channel_delete(Chan):
-	Infos_server = Gears.Get_server_from_Discord_ID(Chan.guild.id)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Chan.guild.id)
 	if not Infos_server or not Infos_server["History"]["Enable"]:
 		return
 	Chans_table = Infos_server["History"]["Chans_table"]
@@ -188,7 +188,7 @@ async def on_user_update(Before, After):
 		Member = Discord_server.get_member(After.id)
 		if Member is None:
 			continue
-		Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+		Infos_server = Gears.Get_Infos_server_from_Discord_ID(Discord_server.id)
 		if not Infos_server or not Infos_server["History"]["Enable"]:
 			continue
 		await History.Save_Discord_avatar(
@@ -219,7 +219,7 @@ async def Delete_expired_IRC_messages_from_Discord():
 	Users = DB_manager.Users_fetch_users(Users_table)
 	Now = datetime.datetime.now(UTC)
 	for Discord_server in bot.guilds:
-		Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+		Infos_server = Gears.Get_Infos_server_from_Discord_ID(Discord_server.id)
 		# Skip servers without enabled message history
 		if not Infos_server or not Infos_server["History"]["Enable"]:
 			continue
@@ -341,7 +341,7 @@ async def on_message(Message):
 	Infos_server = None
 	# For now, DMs aren’t included in the history
 	if Message.guild is not None:
-		Infos_server = Gears.Get_server_from_Discord_ID(Message.guild.id)
+		Infos_server = Gears.Get_Infos_server_from_Discord_ID(Message.guild.id)
 	History_enabled = Infos_server and Infos_server["History"]["Enable"]
 	Chan_ID = Message.channel.id
 	Bridge = None
@@ -513,7 +513,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 	Targets = await Gears.Get_target_chans(Bridge["Discord_ID"])
 	if Targets["Discord_chan"] and Targets["Discord_chan"].guild:
 		Discord_server = Targets["Discord_chan"].guild
-		Infos_server = Gears.Get_server_from_Discord_ID(Discord_server.id)
+		Infos_server = Gears.Get_Infos_server_from_Discord_ID(Discord_server.id)
 	History_enabled = Infos_server and Infos_server["History"]["Enable"]
 	if History_enabled:
 		Storage_folder = Infos_server["History"]["Storage_folder"]
@@ -667,7 +667,7 @@ async def Relay_IRC_message(IRC_chan, IRC_nick, Message):
 async def on_raw_message_edit(Payload):
 	if Payload.guild_id is None:
 		return
-	Infos_server = Gears.Get_server_from_Discord_ID(Payload.guild_id)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Payload.guild_id)
 	if not Infos_server or not Infos_server["History"]["Enable"]:
 		return
 	History.Message_edited(
@@ -679,7 +679,7 @@ async def on_raw_message_edit(Payload):
 async def on_raw_message_delete(Payload):
 	if Payload.guild_id is None:
 		return
-	Infos_server = Gears.Get_server_from_Discord_ID(Payload.guild_id)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Payload.guild_id)
 	if not Infos_server:
 		return
 	if Infos_server["History"]["Enable"]:
@@ -697,7 +697,7 @@ async def on_raw_message_delete(Payload):
 ###############################################################################
 
 async def Send_log(Discord_server_ID, Translation_key, Emoji_key, **Format_args):
-	Infos_server = Gears.Get_server_from_Discord_ID(Discord_server_ID)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Discord_server_ID)
 	if not Infos_server:
 		return
 	Server_language = Infos_server["Default_language"]
@@ -742,7 +742,7 @@ async def Addition_of_reactions(Reactions_table, Server_ID, Chan_ID, Message_ID,
 @bot.event
 async def on_raw_reaction_add(Payload):
 	Server_ID = Payload.guild_id
-	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
 		Emoji = str(Payload.emoji)
@@ -755,7 +755,7 @@ async def on_raw_reaction_add(Payload):
 @bot.event
 async def on_raw_reaction_remove(Payload):
 	Server_ID = Payload.guild_id
-	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
 		Chan_ID = Payload.channel_id
@@ -770,7 +770,7 @@ async def on_raw_reaction_remove(Payload):
 @bot.event
 async def on_raw_reaction_clear_emoji(Payload):
 	Server_ID = Payload.guild_id
-	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
 		Chan_ID = Payload.channel_id
@@ -783,7 +783,7 @@ async def on_raw_reaction_clear_emoji(Payload):
 @bot.event
 async def on_raw_reaction_clear(Payload):
 	Server_ID = Payload.guild_id
-	Infos_server = Gears.Get_server_from_Discord_ID(Server_ID)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
 		Chan_ID = Payload.channel_id

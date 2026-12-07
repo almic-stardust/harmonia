@@ -48,7 +48,7 @@ async def Start_bot():
 	from DB_manager import Register_Discord_chan, Get_registered_Discord_chans, Delete_Discord_chan
 	# Synchronize all chans, so the DB can recover from missed events or temporary disconnections
 	for Connected_server in Discord_manager.bot.guilds:
-		Infos_server = Get_server_from_Discord_ID(Connected_server.id)
+		Infos_server = Get_Infos_server_from_Discord_ID(Connected_server.id)
 		if Infos_server and Infos_server["History"]["Enable"]:
 			Chans_table = Infos_server["History"]["Chans_table"]
 			Current_chan_IDs = set()
@@ -146,7 +146,7 @@ async def Wait_for_events(*Events):
 # Servers
 ###############################################################################
 
-def Get_server_from_Discord_ID(Server_ID):
+def Get_Infos_server_from_Discord_ID(Server_ID):
 	# Ignore DMs
 	if Server_ID is None:
 		return None
@@ -202,7 +202,7 @@ async def Get_Discord_user_on_server(Discord_server, Infos_user):
 	Discord_user = Discord_server.get_member(Infos_user["Discord_ID"])
 	if not Discord_user:
 		# Needed in case of error messages
-		Infos_server = Get_server_from_Discord_ID(Discord_server.guild_id)
+		Infos_server = Get_Infos_server_from_Discord_ID(Discord_server.guild_id)
 		try:
 			Discord_user = await Discord_server.fetch_member(
 					Infos_user["Discord_ID"]
