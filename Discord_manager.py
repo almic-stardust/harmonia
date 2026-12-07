@@ -677,20 +677,27 @@ async def on_raw_message_edit(Payload):
 
 @bot.event
 async def on_raw_message_delete(Payload):
-	if Payload.guild_id is None:
+	Server_ID = Payload.guild_id
+	if Server_ID is None:
 		return
-	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Payload.guild_id)
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
 	if not Infos_server:
 		return
+	Message_ID = Payload.message_id
 	if Infos_server["History"]["Enable"]:
 		History.Message_deleted(
 				Infos_server["History"]["Messages_table"],
 				Infos_server["History"]["Storage_folder"],
-				Payload.message_id
+				Message_ID
 		)
 	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
 	if Reactions_table:
-		DB_manager.Reactions_clear(Reactions_table, Payload.channel_id, Payload.message_id)
+		Chan_ID = Payload.channel_id
+		Reactions = DB_manager.Reactions_fetch(Reactions_table, Chan_ID, Message_ID)
+		DB_manager.Reactions_clear(Reactions_table, Chan_ID, Message_ID)
+		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
+		for Emoji, Number in Reactions:
+			await Send_log(Server_ID, f"RC_{Emoji}_Deletion_message", Emoji, Number=Number)
 
 ###############################################################################
 # Logging chan
@@ -763,9 +770,7 @@ async def on_raw_reaction_remove(Payload):
 		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 		Emoji = str(Payload.emoji)
 		DB_manager.Reactions_deletion(Reactions_table, Chan_ID, Message_ID, Emoji)
-		await Send_log(
-				Server_ID, f"RC_{Emoji}_Deletion", Emoji, Number=1, Message_link=Message_link
-		)
+		await Send_log(Server_ID, f"RC_{Emoji}_Deletion_reaction", Emoji, Message_link=Message_link)
 
 @bot.event
 async def on_raw_reaction_clear_emoji(Payload):

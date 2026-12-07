@@ -403,9 +403,12 @@ RC_👍_Only_one:
 RC_👍_Addition:
   English: "{Display_name} gave {Number} 👍 in [this message]({Message_link})"
   French: "{Display_name} a donné {Number} 👍 dans [ce message]({Message_link})"
-RC_👍_Deletion:
-  English: "Someone removed {Number} 👍 from [this message]({Message_link})"
-  French: "Quelqu’un a enlevé {Number} 👍 de [ce message]({Message_link})"
+RC_👍_Deletion_reaction:
+  English: "Someone removed their 👍 from [this message]({Message_link})"
+  French: "Quelqu’un a enlevé son 👍 de [ce message]({Message_link})"
+RC_👍_Deletion_message:
+  English: "Someone removed {Number} 👍 by deleting a message."
+  French: "Quelqu’un a enlevé {Number} 👍 en supprimant un message."
 
 # Reaction counting for 💯
 RC_💯_Only_one:
@@ -414,9 +417,12 @@ RC_💯_Only_one:
 RC_💯_Addition:
   English: "{Display_name} put {Number} 💯 in [this message]({Message_link})"
   French: "{Display_name} a mis {Number} 💯 dans [ce message]({Message_link})"
-RC_💯_Deletion:
-  English: "Bad grade? Someone removed {Number} 💯 from [this message]({Message_link})"
-  French: "Mauvaise note ? Quelqu’un a enlevé {Number} 💯 de [ce message]({Message_link})"
+RC_💯_Deletion_reaction:
+  English: "Someone removed their 💯 from [this message]({Message_link})"
+  French: "Quelqu’un a enlevé son 💯 de [ce message]({Message_link})"
+RC_💯_Deletion_message:
+  English: "Bad grade? Someone removed {Number} 💯 by deleting a message."
+  French: "Mauvaise note ? Quelqu’un a enlevé {Number} 💯 en supprimant un message."
 
 # Reaction counting for 🎉
 RC_🎉_Only_one:
@@ -425,9 +431,12 @@ RC_🎉_Only_one:
 RC_🎉_Addition:
   English: "{Display_name} threw {Number} 🎉 in [this message]({Message_link})"
   French: "{Display_name} a jeté {Number} 🎉 dans [ce message]({Message_link})"
-RC_🎉_Deletion:
-  English: "Party’s over! Someone removed {Number} 🎉 from [this message]({Message_link})"
-  French: "La fête est finie ! Quelqu’un a enlevé {Number} 🎉 de [ce message]({Message_link})"
+RC_🎉_Deletion_reaction:
+  English: "Someone removed their 🎉 from [this message]({Message_link})"
+  French: "Quelqu’un a enlevé ses 🎉 de [ce message]({Message_link})"
+RC_🎉_Deletion_message:
+  English: "Party’s over! Someone removed {Number} 🎉 by deleting a message."
+  French: "La fête est finie ! Quelqu’un a enlevé {Number} 🎉 en supprimant un message."
 
 # Reaction counting for 🛟
 RC_🛟_Only_one:
@@ -436,6 +445,9 @@ RC_🛟_Only_one:
 RC_🛟_Addition:
   English: "{Display_name} threw {Number} 🛟 in [this message]({Message_link})"
   French: "{Display_name} a lancé {Number} 🛟 dans [ce message]({Message_link})"
-RC_🛟_Deletion:
-  English: "Letting you sink? Someone removed {Number} 🛟 from [this message]({Message_link})"
-  French: "On vous laisse couler ? Quelqu’un a enlevé {Number} 🛟 de [ce message]({Message_link})"
+RC_🛟_Deletion_reaction:
+  English: "Someone removed their 🛟 from [this message]({Message_link})"
+  French: "Quelqu’un a enlevé sa 🛟 de [ce message]({Message_link})"
+RC_🛟_Deletion_message:
+  English: "Letting you sink? Someone removed {Number} 🛟 by deleting a message."
+  French: "On vous laisse couler ? Quelqu’un a enlevé {Number} 🛟 en supprimant un message."

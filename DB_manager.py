@@ -497,6 +497,26 @@ def Reactions_clear(Table, Chan_ID, Message_ID, Emoji=None):
 		Cursor.close()
 		Connection.close()
 
+def Reactions_fetch(Table, Chan_ID, Message_ID):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor()
+	try:
+		if not Table.isidentifier():
+			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Cursor.execute(f"""
+				SELECT emoji, count FROM {Table}
+				WHERE chan_id = %s AND message_id = %s""",
+				[Chan_ID, Message_ID]
+		)
+		Result = Cursor.fetchall()
+		return Result
+	except MySQLdb.Error as Error:
+		print(f"[DB] Error: {Error}")
+		sys.exit(1)
+	finally:
+		Cursor.close()
+		Connection.close()
+
 ###############################################################################
 # IRC
 ###############################################################################
