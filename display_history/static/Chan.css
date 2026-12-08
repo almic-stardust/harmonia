@@ -148,9 +148,13 @@ body.no_scroll {
 .message.deleted_message .time {
 	color: #808080;
 }
-.message_deletion_label {
+.message_deleted_label {
 	color: #d22;
 	font-size: 0.75em;
+}
+.message_expired_label {
+    color: orange;
+    font-size: 0.75em;
 }
 
 .file_attachments {

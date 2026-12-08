@@ -317,12 +317,20 @@ function File_icon(Path){
 function Create_message_element(Message, Date_object){
 	const Date_message = Format_date(Date_object);
 
+	const Is_expired = Boolean(Message.expired);
 	const Is_deleted = Boolean(Message.deletion_date);
-	const Message_deletion_date = Is_deleted ? Format_deletion_date(Message.deletion_date) : "";
-	const Deleted_class = Is_deleted ? " deleted_message" : "";
-	const Deletion_label = Message_deletion_date
-		? `<span class="message_deletion_label"> (deleted ${Escape_HTML(Message_deletion_date)})</span>`
-		: "";
+	const Message_deletion_date = Is_deleted
+			? Format_deletion_date(Message.deletion_date)
+			: "";
+	const Deleted_class = Is_deleted
+			? " deleted_message"
+			: "";
+	// Expiration takes priority if both fields are set by mistake
+	const Absent_from_Discord_label = Is_expired
+		? `<span class="message_expired_label"> (expired)</span>`
+		: Message_deletion_date
+			? `<span class="message_deleted_label"> (deleted ${Escape_HTML(Message_deletion_date)})</span>`
+			: "";
 
 	let HTML_attachments = "";
 	// Retrieve every attachment mentioned anywhere in the message history
@@ -419,7 +427,7 @@ function Create_message_element(Message, Date_object){
 			<span class="user">${Escape_HTML(Message.user)}</span>
 		</div>
 		<div class="content_block">
-			<span class="content">${Get_message_text(Message.content_history)}${Deletion_label}</span>
+			<span class="content">${Get_message_text(Message.content_history)}${Absent_from_Discord_label}</span>
 			${HTML_attachments}
 		</div>
 	`;

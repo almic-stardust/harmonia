@@ -400,12 +400,13 @@ def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
 		Query = f"""
 			SELECT
+				creation_date,
 				message_id,
 				reply_to,
 				user,
 				content_history,
 				reactions,
-				creation_date,
+				expired,
 				deletion_date
 			FROM {Table}
 			WHERE chan_id = %s"""
