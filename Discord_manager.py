@@ -225,6 +225,7 @@ async def Delete_expired_IRC_messages_from_Discord():
 			continue
 		Messages_table = Infos_server["History"]["Messages_table"]
 		try:
+			# Messages_potentially_expired() only returns messages between 1 and 12 months old
 			Rows = DB_manager.Messages_potentially_expired(Messages_table)
 			for Row in Rows:
 				Expiration_period = Discord_expiration_for_IRC_user(Row["user"], Users)
@@ -235,32 +236,33 @@ async def Delete_expired_IRC_messages_from_Discord():
 				Date_creation = Row["creation_date"].replace(tzinfo=UTC)
 				Message_duration = Now - Date_creation
 				if Message_duration > datetime.timedelta(days=Expiration_period):
+					Chan_ID = Row["chan_id"]
 					# See comment in Gears.Get_target_chans()
-					Chan = bot.get_channel(Row["chan_id"])
+					Chan = bot.get_channel(Chan_ID)
 					if not Chan:
-						Chan = await bot.fetch_channel(Row["chan_id"])
+						Chan = await bot.fetch_channel(Chan_ID)
 					Message_ID = Row["message_id"]
 					try:
 						Message = await Chan.fetch_message(Message_ID)
-					# If the DB is restored from a backup, it then contains messages that had
-					# already been deleted from Discord
+					# The message may have already been deleted by a moderator
 					except discord.NotFound:
 						print(
-								"[Discord_m] Expired messages:"
+								"[Discord_m] Expired messages: "
 								f"Message {Message_ID} was already deleted."
 						)
-						DB_manager.Mark_message_expired(Messages_table, Message_ID)
 						continue
 					# Chans can be deleted, or made private and become inaccessible for the bot
 					except discord.Forbidden:
 						print(
-								"[Discord_m] Expired messages:"
+								"[Discord_m] Expired messages: "
 								f"Message {Message_ID} has become inaccessible."
 						)
-						DB_manager.Mark_message_expired(Messages_table, Message_ID)
 						continue
+					DB_manager.Mark_message_expired(Messages_table, Chan_ID, Message_ID)
+					# Call Message.delete() once the expiration status has been set in the DB,
+					# otherwise on_raw_message_delete() would call Message_deleted() before the
+					# message is marked as expired
 					await Message.delete()
-					DB_manager.Mark_message_expired(Messages_table, Message_ID)
 					print(f"[Discord_m] Deleted expired message {Message_ID}.")
 		except Exception as Error:
 			print(f"[Discord_m] Error for expired messages: {Error}")

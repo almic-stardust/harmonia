@@ -554,7 +554,7 @@ def Messages_potentially_expired(Table):
 		Cursor.close()
 		Connection.close()
 
-def Mark_message_expired(Table, Message_ID):
+def Mark_message_expired(Table, Chan_ID, Message_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
@@ -562,8 +562,8 @@ def Mark_message_expired(Table, Message_ID):
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
 		Cursor.execute(f"""
 				UPDATE {Table} SET expired = TRUE
-				WHERE message_id = %s""",
-				[Message_ID]
+				WHERE chan_id = %s AND message_id = %s""",
+				[Chan_ID, Message_ID]
 		)
 		Connection.commit()
 	except MySQLdb.Error as Error:

@@ -398,12 +398,15 @@ def Message_edited(Table, Storage_folder, Message_ID, Payload):
 	DB_manager.History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames)
 
 def Message_deleted(Table, Storage_folder, Message_ID):
-	# Times stored in the DB are in UTC
-	Date = datetime.datetime.now(UTC).replace(tzinfo=None)
 	Infos_message = DB_manager.History_fetch_message(Table, Message_ID)
 	if not Infos_message:
 		print("[History] Warning: this message can’t be deleted from the DB, because it hasn’t been recorded in it.")
 		return
+	# Ignore expired IRC messages that were automatically deleted from Discord
+	if Infos_message["Expired"]:
+		return
+	# Times stored in the DB are in UTC
+	Date = datetime.datetime.now(UTC).replace(tzinfo=None)
 	Keep = True
 	if Users_enabled:
 		Infos_user = {"Pseudo": Infos_message["User"]}
