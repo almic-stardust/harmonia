@@ -451,3 +451,17 @@ RC_🛟_Deletion_reaction:
 RC_🛟_Deletion_message:
   English: "Letting you sink? Someone removed {Number} 🛟 by deleting a message."
   French: "On vous laisse couler ? Quelqu’un a enlevé {Number} 🛟 en supprimant un message."
+
+# Reaction counting for 🛑
+RC_🛑_Only_one:
+  English: "a"
+  French: "un"
+RC_🛑_Addition:
+  English: "{Display_name} placed {Number} 🛑 in [this message]({Message_link})"
+  French: "{Display_name} a posé {Number} 🛑 dans [ce message]({Message_link})"
+RC_🛑_Deletion_reaction:
+  English: "Someone removed their 🛑 from [this message]({Message_link})"
+  French: "Quelqu’un a enlevé son 🛑 de [ce message]({Message_link})"
+RC_🛑_Deletion_message:
+  English: "No more problems? Someone removed {Number} 🛑 by deleting a message."
+  French: "Plus de problème ? Quelqu’un a enlevé {Number} 🛑 en supprimant un message."

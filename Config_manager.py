@@ -125,6 +125,45 @@ for Section, Keys in Optional.items():
 			sys.exit(1)
 
 ###############################################################################
+# Functions for Discord servers
+###############################################################################
+
+def Validate_emojis_parameters(Emojis, Server_name):
+	Validated_emojis = {}
+	for Emoji, Infos_emoji in Emojis.items():
+		if not isinstance(Emoji, str) or not Emoji.strip():
+			print(f"[Config] Error: Every emoji in “{Server_name}.Reactions_counting.Emojis” must be a non-empty string.")
+			sys.exit(1)
+		# From the YAML config, an emoji without parameters is represented by None
+		if Infos_emoji is None:
+			Infos_emoji = {}
+		if not isinstance(Infos_emoji, dict):
+			print(f"[Config] Error: Configuration for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be a YAML mapping.")
+			sys.exit(1)
+		Unknown_keys = set(Infos_emoji) - {"Command_name", "Only_moderators", "Only_owner"}
+		if Unknown_keys:
+			print(f"[Config] Error: Unknown keys for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis”: {Unknown_keys}.")
+			sys.exit(1)
+		if "Command_name" in Infos_emoji:
+			if not isinstance(Infos_emoji["Command_name"], str) or not Infos_emoji["Command_name"]:
+				print(f"[Config] Error: “Command_name” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be a non-empty string.")
+				sys.exit(1)
+		if "Only_moderators" in Infos_emoji:
+			if not isinstance(Infos_emoji["Only_moderators"], bool):
+				print(f"[Config] Error: “Only_moderators” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be True or False.")
+				sys.exit(1)
+		if "Only_owner" in Infos_emoji:
+			if not isinstance(Infos_emoji["Only_owner"], bool):
+				print(f"[Config] Error: “Only_owner” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be True or False.")
+				sys.exit(1)
+		Validated_emojis[Emoji] = {
+				"Command_name": Infos_emoji.get("Command_name"),
+				"Only_moderators": Infos_emoji.get("Only_moderators", False),
+				"Only_owner": Infos_emoji.get("Only_owner", False)
+		}
+	return Validated_emojis
+
+###############################################################################
 # Specific configuration for Discord servers
 ###############################################################################
 
@@ -217,15 +256,10 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 			if not isinstance(Reactions["Table"], str) or not Reactions["Table"].isidentifier():
 				print(f"[Config] Error: “{Name}.Reactions_counting.Table” must be a valid SQL table identifier.")
 				sys.exit(1)
-			if not isinstance(Reactions["Emojis"], list) or not Reactions["Emojis"]:
-				print(f"[Config] Error: “{Name}.Reactions_counting.Emojis” must be a non-empty YAML list.")
+			if not isinstance(Reactions["Emojis"], dict) or not Reactions["Emojis"]:
+				print(f"[Config] Error: “{Name}.Reactions_counting.Emojis” must be a non-empty YAML mapping.")
 				sys.exit(1)
-			if any(not isinstance(Emoji, str) or not Emoji for Emoji in Reactions["Emojis"]):
-				print(f"[Config] Error: Every emoji in “{Name}.Reactions_counting.Emojis” must be a non-empty string.")
-				sys.exit(1)
-			if len(Reactions["Emojis"]) != len(set(Reactions["Emojis"])):
-				print(f"[Config] Error: Duplicate emojis in “{Name}.Reactions_counting.Emojis”.")
-				sys.exit(1)
+			Reactions["Emojis"] = Validate_emojis_parameters(Reactions["Emojis"], Name)
 
 ###############################################################################
 # IRC
