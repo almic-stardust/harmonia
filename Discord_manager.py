@@ -391,8 +391,8 @@ async def on_message(Message):
 		for Emoji in Infos_server["Reactions_counting"]["Emojis"]:
 			if Emoji in Message.content:
 				await Addition_of_reactions(
-						Reactions_table, Message.guild.id, Chan_ID, Message.id,
-						Author, Emoji, Message.content.count(Emoji)
+						Infos_server, Chan_ID, Message.id,
+						Author, "Addition_inside_message", Emoji, Message.content.count(Emoji)
 				)
 
 	# Commands must begin with a letter, don’t react to “!!!” or “!?”
@@ -740,8 +740,30 @@ def Get_Reactions_table_from_Infos_server(Infos_server):
 		Table = Reactions_counting["Table"]
 	return Table
 
-async def Addition_of_reactions(Reactions_table, Server_ID, Chan_ID, Message_ID, Author, Emoji, Number=1):
+async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Action, Emoji, Number=1):
+	Author_is_modo = isinstance(Author, discord.Member) and \
+			(Author.guild_permissions.administrator or Author.guild_permissions.manage_messages)
+	Only_count_modos = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_moderators"]
+	Only_count_owner = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_owner"]
+	if Action == "Addition_inside_message":
+		Send_error_message = False
+	if Action == "Addition_by_reaction":
+		Send_error_message = True
+	if Send_error_message:
+		Chan = bot.get_channel(Chan_ID)
+		if not Chan:
+			Chan = await bot.fetch_channel(Chan_ID)
+	if Only_count_modos and not Author_is_modo:
+		if Send_error_message:
+			await Chan.send("Only the moderators can do that")
+		return
+	if Only_count_owner and Author != Config["Discord"]["Bot_owner"]:
+		if Send_error_message:
+			await Chan.send("Only the bot owner can do that")
+		return
+	Reactions_table = Infos_server["Reactions_counting"]["Table"]
 	DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, Number)
+	Server_ID = Infos_server["Discord_ID"]
 	Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 	await Send_log(
 			Server_ID, f"RC_{Emoji}_Addition", Emoji,
@@ -752,13 +774,13 @@ async def Addition_of_reactions(Reactions_table, Server_ID, Chan_ID, Message_ID,
 async def on_raw_reaction_add(Payload):
 	Server_ID = Payload.guild_id
 	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
-	Reactions_table = Get_Reactions_table_from_Infos_server(Infos_server)
-	if Reactions_table:
+	Reactions_enabled = Get_Reactions_table_from_Infos_server(Infos_server)
+	if Reactions_enabled:
 		Emoji = str(Payload.emoji)
 		if Emoji in Infos_server["Reactions_counting"]["Emojis"]:
 			await Addition_of_reactions(
-					Reactions_table, Server_ID, Payload.channel_id, Payload.message_id,
-					Payload.member, Emoji
+					Infos_server, Payload.channel_id, Payload.message_id,
+					Payload.member, "Addition_by_reaction", Emoji
 			)
 
 @bot.event
