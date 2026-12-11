@@ -34,6 +34,9 @@ if Users_enabled:
 
 async def Start_bot():
 
+	# Don’t add non-essential circular dependencies to this module
+	from DB_manager import Register_Discord_chan, Get_registered_Discord_chans, Delete_Discord_chan
+
 	# Ensure async errors are visible (by default, discord.py silently drop task errors)
 	Loop = asyncio.get_running_loop()
 	Loop.set_exception_handler(lambda loop, context: print("ASYNC ERROR:", context))
@@ -44,21 +47,52 @@ async def Start_bot():
 		return
 	print(f"[Discord] Logged in as {Discord_manager.bot.user}")
 
-	# Don’t add non-essential circular dependencies to this module
-	from DB_manager import Register_Discord_chan, Get_registered_Discord_chans, Delete_Discord_chan
-	# Synchronize all chans, so the DB can recover from missed events or temporary disconnections
-	for Connected_server in Discord_manager.bot.guilds:
-		Infos_server = Get_Infos_server_from_Discord_ID(Connected_server.id)
-		if Infos_server and Infos_server["History"]["Enable"]:
-			Chans_table = Infos_server["History"]["Chans_table"]
-			Current_chan_IDs = set()
-			for Chan in Connected_server.channels:
-				Register_Discord_chan(Chans_table, Chan.id, Chan.position, Chan.name)
-				Current_chan_IDs.add(Chan.id)
-			Registered_chan_IDs = Get_registered_Discord_chans(Chans_table)
-			for Chan_ID in Registered_chan_IDs:
-				if Chan_ID not in Current_chan_IDs:
-					Delete_Discord_chan(Chans_table, Chan_ID)
+	# Verifications for each Discord server
+	for Server_ID, Infos_server in List_of_servers.items():
+
+		# Verify logging chans
+		Log_chan_ID = Infos_server.get("Log_chan_ID")
+		if not Log_chan_ID:
+			continue
+		try:
+			Log_chan = await Discord_manager.bot.fetch_channel(Log_chan_ID)
+			if Log_chan.guild.id != Server_ID:
+				print(
+						f"[Discord] Error: The logging chan {Log_chan_ID} configured for server "
+						f"“{Infos_server['Name']}” belongs to another server."
+				)
+				await Stop_bot()
+				return
+		except (discord.NotFound, discord.Forbidden):
+			print(
+					f"[Discord] Error: The logging chan {Log_chan_ID} configured for server "
+					f"“{Infos_server['Name']}” doesn’t exist, or the bot doesn’t have "
+					"permission to access it."
+			)
+			await Stop_bot()
+			return
+		except discord.HTTPException as Error:
+			print(
+				f"[Discord] Error: Couldn’t verify logging chan {Log_chan_ID} for server "
+				f"“{Infos_server['Name']}”: {Error}"
+			)
+			await Stop_bot()
+			return
+
+		# Synchronize all chans, so the DB can recover from missed events or temporary
+		# disconnections
+		Connected_server = Discord_manager.bot.get_guild(Server_ID)
+		if not Connected_server or not Infos_server["History"]["Enable"]:
+			continue
+		Chans_table = Infos_server["History"]["Chans_table"]
+		Current_chan_IDs = set()
+		for Chan in Connected_server.channels:
+			Register_Discord_chan(Chans_table, Chan.id, Chan.position, Chan.name)
+			Current_chan_IDs.add(Chan.id)
+		Registered_chan_IDs = Get_registered_Discord_chans(Chans_table)
+		for Chan_ID in Registered_chan_IDs:
+			if Chan_ID not in Current_chan_IDs:
+				Delete_Discord_chan(Chans_table, Chan_ID)
 
 	# Start background tasks
 	if Users_enabled:
@@ -233,7 +267,7 @@ async def Get_target_chans(Discord_ID):
 			# IRC_chan corresponds to the IRC chan name
 			"IRC_chan": None
 	}
-	# get_channel() gets the channel object from the bot’s cache. fetch_channel() gets it from
+	# get_channel() gets the chan object from the bot’s cache. fetch_channel() gets it from
 	# Discord, meaning a network request
 	Targets["Discord_chan"] = Discord_manager.bot.get_channel(Discord_ID)
 	if not Targets["Discord_chan"]:
