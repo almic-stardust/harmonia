@@ -8,16 +8,17 @@ import Discord_manager
 import Commands_manager
 
 async def main():
+	from Gears import Wait_for_events, Startup_failed, Stop_bot
 	await Discord_manager.Init_webhooks()
 	Bot_task = asyncio.create_task(Discord_manager.bot.start(Config["Discord"]["Token"]))
 	Shutdown_task = asyncio.create_task(Commands_manager.Request_shutdown.wait())
+	Startup_failed_task = asyncio.create_task(Startup_failed.wait())
 	try:
-		from Gears import Wait_for_events
-		await Wait_for_events(Bot_task, Shutdown_task)
+		await Wait_for_events(Bot_task, Shutdown_task, Startup_failed_task)
 	finally:
 		Shutdown_task.cancel()
-		await asyncio.gather(Shutdown_task, return_exceptions=True)
-		from Gears import Stop_bot
+		Startup_failed_task.cancel()
+		await asyncio.gather(Shutdown_task, Startup_failed_task, return_exceptions=True)
 		await Stop_bot()
 	# Re-raise any exception from bot.start()
 	await Bot_task

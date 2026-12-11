@@ -12,6 +12,7 @@ from Config_manager import Config
 import Discord_manager
 
 Shutdown_in_progress = asyncio.Event()
+Startup_failed = asyncio.Event()
 IRC_enabled = Config["Enabled_sections"]["IRC"]
 if IRC_enabled:
 	import IRC_manager
@@ -43,7 +44,7 @@ async def Start_bot():
 
 	if len(Discord_manager.bot.guilds) == 0:
 		print("[Discord] Bot is not yet in any server.")
-		await Stop_bot()
+		Startup_failed.set()
 		return
 	print(f"[Discord] Logged in as {Discord_manager.bot.user}")
 
@@ -61,7 +62,7 @@ async def Start_bot():
 						f"[Discord] Error: The logging chan {Log_chan_ID} configured for server "
 						f"“{Infos_server['Name']}” belongs to another server."
 				)
-				await Stop_bot()
+				Startup_failed.set()
 				return
 		except (discord.NotFound, discord.Forbidden):
 			print(
@@ -69,14 +70,14 @@ async def Start_bot():
 					f"“{Infos_server['Name']}” doesn’t exist, or the bot doesn’t have "
 					"permission to access it."
 			)
-			await Stop_bot()
+			Startup_failed.set()
 			return
 		except discord.HTTPException as Error:
 			print(
 				f"[Discord] Error: Couldn’t verify logging chan {Log_chan_ID} for server "
 				f"“{Infos_server['Name']}”: {Error}"
 			)
-			await Stop_bot()
+			Startup_failed.set()
 			return
 
 		# Synchronize all chans, so the DB can recover from missed events or temporary
