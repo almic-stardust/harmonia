@@ -741,6 +741,8 @@ def Get_Reactions_table_from_Infos_server(Infos_server):
 	return Table
 
 async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Action, Emoji, Number=1):
+	Server_ID = Infos_server["Discord_ID"]
+	Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 	if Action == "Addition_by_reaction":
 		Send_error_message = True
 	if Action == "Addition_inside_message":
@@ -749,12 +751,16 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Actio
 		Chan = bot.get_channel(Chan_ID)
 		if not Chan:
 			Chan = await bot.fetch_channel(Chan_ID)
+		Server_language = Infos_server["Default_language"]
 	Only_count_modos = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_moderators"]
 	Author_is_modo = isinstance(Author, discord.Member) and \
 			(Author.guild_permissions.administrator or Author.guild_permissions.manage_messages)
 	if Only_count_modos and not Author_is_modo:
 		if Send_error_message:
-			await Chan.send("Only the moderators can do that")
+			Output = L10n[f"RC_{Emoji}_Error_only_count_moderators"][Server_language].format(
+					Display_name=Author.display_name, Message_link=Message_link
+			)
+			await Chan.send(Output)
 		return
 	Only_count_owner = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_owner"]
 	Author_is_owner = isinstance(Author, discord.Member) and \
@@ -762,12 +768,13 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Actio
 			Author.global_name == Config["Discord"]["Bot_owner"])
 	if Only_count_owner and not Author_is_owner:
 		if Send_error_message:
-			await Chan.send("Only the bot owner can do that")
+			Output = L10n[f"RC_{Emoji}_Error_only_count_owner"][Server_language].format(
+					Display_name=Author.display_name, Message_link=Message_link
+			)
+			await Chan.send(Output)
 		return
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
 	DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, Number)
-	Server_ID = Infos_server["Discord_ID"]
-	Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 	await Send_log(
 			Server_ID, f"RC_{Emoji}_Addition", Emoji,
 			Display_name=Author.display_name, Number=Number, Message_link=Message_link

@@ -403,6 +403,12 @@ RC_👍_Only_one:
 RC_👍_Addition:
   English: "{Display_name} gave {Number} 👍 in [this message]({Message_link})"
   French: "{Display_name} a donné {Number} 👍 dans [ce message]({Message_link})"
+RC_👍_Error_only_count_moderators:
+  English: "{Display_name} put a 👍 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
+  French: "{Display_name} a mis un 👍 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
+RC_👍_Error_only_count_owner:
+  English: "{Display_name} put a 👍 on [this message]({Message_link}), but it's only added in the count when it comes from the bot's owner."
+  French: "{Display_name} a mis un 👍 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
 RC_👍_Deletion_reaction:
   English: "Someone removed their 👍 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé son 👍 de [ce message]({Message_link})"
@@ -417,6 +423,12 @@ RC_💯_Only_one:
 RC_💯_Addition:
   English: "{Display_name} put {Number} 💯 in [this message]({Message_link})"
   French: "{Display_name} a mis {Number} 💯 dans [ce message]({Message_link})"
+RC_💯_Error_only_count_moderators:
+  English: "{Display_name} put a 💯 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
+  French: "{Display_name} a mis un 💯 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
+RC_💯_Error_only_count_owner:
+  English: "{Display_name} put a 💯 on [this message]({Message_link}), but it's only added in the count when it comes from the bot's owner."
+  French: "{Display_name} a mis un 💯 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
 RC_💯_Deletion_reaction:
   English: "Someone removed their 💯 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé son 💯 de [ce message]({Message_link})"
@@ -431,6 +443,12 @@ RC_🎉_Only_one:
 RC_🎉_Addition:
   English: "{Display_name} threw {Number} 🎉 in [this message]({Message_link})"
   French: "{Display_name} a jeté {Number} 🎉 dans [ce message]({Message_link})"
+RC_🎉_Error_only_count_moderators:
+  English: "{Display_name} put 🎉 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
+  French: "{Display_name} a mis des 🎉 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
+RC_🎉_Error_only_count_owner:
+  English: "{Display_name} put 🎉 on [this message]({Message_link}), but it's only added in the count when it comes from the bot's owner."
+  French: "{Display_name} a mis des 🎉 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
 RC_🎉_Deletion_reaction:
   English: "Someone removed their 🎉 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé ses 🎉 de [ce message]({Message_link})"
@@ -445,6 +463,12 @@ RC_🛟_Only_one:
 RC_🛟_Addition:
   English: "{Display_name} threw {Number} 🛟 in [this message]({Message_link})"
   French: "{Display_name} a lancé {Number} 🛟 dans [ce message]({Message_link})"
+RC_🛟_Error_only_count_moderators:
+  English: "{Display_name} put a 🛟 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
+  French: "{Display_name} a mis une 🛟 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
+RC_🛟_Error_only_count_owner:
+  English: "{Display_name} put a 🛟 on [this message]({Message_link}), but it's only added in the count when it comes from the bot's owner."
+  French: "{Display_name} a mis une 🛟 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
 RC_🛟_Deletion_reaction:
   English: "Someone removed their 🛟 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé sa 🛟 de [ce message]({Message_link})"
@@ -459,6 +483,12 @@ RC_🛑_Only_one:
 RC_🛑_Addition:
   English: "{Display_name} placed {Number} 🛑 in [this message]({Message_link})"
   French: "{Display_name} a posé {Number} 🛑 dans [ce message]({Message_link})"
+RC_🛑_Error_only_count_moderators:
+  English: "{Display_name} put a 🛑 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
+  French: "{Display_name} a mis une 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
+RC_🛑_Error_only_count_owner:
+  English: "{Display_name} put a 🛑 on [this message]({Message_link}), but it's only added in the count when it comes from the bot's owner."
+  French: "{Display_name} a mis une 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
 RC_🛑_Deletion_reaction:
   English: "Someone removed their 🛑 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé son 🛑 de [ce message]({Message_link})"
