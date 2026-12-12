@@ -162,7 +162,7 @@ async def on_guild_channel_delete(Chan):
 @bot.event
 async def on_member_join(Member):
 	await Send_log(
-			Member.guild.id, "DM_User_join",
+			Member.guild.id, "DM_User_join", None,
 			Display_name=Member.display_name, Username=Member.name
 	)
 
@@ -171,7 +171,7 @@ async def on_member_join(Member):
 @bot.event
 async def on_member_remove(Member):
 	await Send_log(
-			Member.guild.id, "DM_User_left",
+			Member.guild.id, "DM_User_left", None,
 			Display_name=Member.display_name, Username=Member.name
 	)
 
@@ -741,23 +741,26 @@ def Get_Reactions_table_from_Infos_server(Infos_server):
 	return Table
 
 async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Action, Emoji, Number=1):
-	Author_is_modo = isinstance(Author, discord.Member) and \
-			(Author.guild_permissions.administrator or Author.guild_permissions.manage_messages)
-	Only_count_modos = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_moderators"]
-	Only_count_owner = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_owner"]
-	if Action == "Addition_inside_message":
-		Send_error_message = False
 	if Action == "Addition_by_reaction":
 		Send_error_message = True
+	if Action == "Addition_inside_message":
+		Send_error_message = False
 	if Send_error_message:
 		Chan = bot.get_channel(Chan_ID)
 		if not Chan:
 			Chan = await bot.fetch_channel(Chan_ID)
+	Only_count_modos = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_moderators"]
+	Author_is_modo = isinstance(Author, discord.Member) and \
+			(Author.guild_permissions.administrator or Author.guild_permissions.manage_messages)
 	if Only_count_modos and not Author_is_modo:
 		if Send_error_message:
 			await Chan.send("Only the moderators can do that")
 		return
-	if Only_count_owner and Author != Config["Discord"]["Bot_owner"]:
+	Only_count_owner = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_owner"]
+	Author_is_owner = isinstance(Author, discord.Member) and \
+			(Author.name == Config["Discord"]["Bot_owner"] or \
+			Author.global_name == Config["Discord"]["Bot_owner"])
+	if Only_count_owner and not Author_is_owner:
 		if Send_error_message:
 			await Chan.send("Only the bot owner can do that")
 		return
@@ -793,8 +796,13 @@ async def on_raw_reaction_remove(Payload):
 		Message_ID = Payload.message_id
 		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 		Emoji = str(Payload.emoji)
-		DB_manager.Reactions_deletion(Reactions_table, Chan_ID, Message_ID, Emoji)
-		await Send_log(Server_ID, f"RC_{Emoji}_Deletion_reaction", Emoji, Message_link=Message_link)
+		Reaction_is_present = DB_manager.Reactions_deletion(
+				Reactions_table, Chan_ID, Message_ID, Emoji
+		)
+		if Reaction_is_present:
+			await Send_log(
+					Server_ID, f"RC_{Emoji}_Deletion_reaction", Emoji, Message_link=Message_link
+		)
 
 @bot.event
 async def on_raw_reaction_clear_emoji(Payload):

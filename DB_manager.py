@@ -462,12 +462,15 @@ def Reactions_deletion(Table, Chan_ID, Message_ID, Emoji):
 				WHERE chan_id = %s AND message_id = %s AND emoji = %s AND count > 0""",
 				(Chan_ID, Message_ID, Emoji)
 		)
-		Cursor.execute(f"""
-				DELETE FROM {Table}
-				WHERE chan_id = %s AND message_id = %s AND emoji = %s AND count <= 0""",
-				(Chan_ID, Message_ID, Emoji)
-		)
+		Reaction_is_present = Cursor.rowcount > 0
+		if Reaction_is_present:
+			Cursor.execute(f"""
+					DELETE FROM {Table}
+					WHERE chan_id = %s AND message_id = %s AND emoji = %s AND count <= 0""",
+					(Chan_ID, Message_ID, Emoji)
+			)
 		Connection.commit()
+		return Reaction_is_present
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
