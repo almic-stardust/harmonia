@@ -1867,6 +1867,7 @@ async def Counted_reactions_handler(Context, Command_name, Emoji, Arguments=None
 	Targets = await Gears.Get_target_chans(Context.channel.id)
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
 	Server_language = Infos_server["Default_language"]
+	See_help = L10n[f"CM_DC_See_help"][Server_language].format(Command_name=Command_name)
 
 	if Arguments:
 		Parts = Arguments.split()
@@ -1879,13 +1880,36 @@ async def Counted_reactions_handler(Context, Command_name, Emoji, Arguments=None
 	else:
 		Subcommand = "total"
 
-	if Subcommand == "total":
+	if Subcommand == "help":
+		Output = L10n[f"CM_DC_Help"][Server_language].format(Command_name=Command_name, Emoji=Emoji)
+
+	elif Subcommand == "total":
 		Total = DB_manager.Reactions_get_total(Reactions_table, Emoji)
 		if Total == 0:
-			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji = Emoji)
+			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
 		else:
 			Output = L10n[f"CM_DC_{Emoji}_Total"][Server_language].format(
-					Total = Total, Server_name = Infos_server["Name"]
+					Total=Total, Server_name=Infos_server["Name"]
+			)
+
+	elif Subcommand == "stats":
+		Total = float(DB_manager.Reactions_get_total(Reactions_table, Emoji))
+		if Total == 0:
+			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
+		else:
+			Starting_date = Context.guild.created_at.date()
+			Number_days = (datetime.date.today() - Starting_date).days
+			Number_weeks = Number_days / 7
+			Number_months = Number_days / 30
+			Number_days = max(Number_days, 1)
+			Number_weeks = max(Number_weeks, 1)
+			Number_months = max(Number_months, 1)
+			Daily_average = round(Total / Number_days, 1)
+			Weekly_average = round(Total / Number_weeks, 1)
+			Monthly_average = round(Total / Number_months, 1)
+			Output = L10n[f"CM_DC_{Emoji}_Stats"][Server_language].format(
+					Daily_average=Daily_average, Server_name=Infos_server["Name"], 
+					Weekly_average=Weekly_average, Monthly_average=Monthly_average
 			)
 
 	else:

@@ -413,21 +413,33 @@ CM_DC_None_yet:
 CM_DC_👍_Total:
   English: "A total of {Total} 👍 has been given on {Server_name}."
   French: "Un total de {Total} 👍 a été donné sur {Server_name}."
+CM_DC_👍_Stats:
+  English: "An average of {Daily_average} 👍 per day are given on {Server_name}, {Weekly_average} per week, and {Monthly_average} per month."
+  French: "Une moyenne de {Daily_average} 👍 par jour sont donnés sur {Server_name}, {Weekly_average} par semaine, et {Monthly_average} par mois."
 
 # Dynamic commands for 🎉
 CM_DC_🎉_Total:
   English: "🎉 have been thrown {Total} times on {Server_name}!"
   French: "Des 🎉 ont été jetés {Total} fois sur {Server_name} !"
+CM_DC_🎉_Stats:
+  English: "🎉 are thrown {Daily_average} times a week on {Server_name}, and {Monthly_average} per month."
+  French: "Des 🎉 sont jetés {Daily_average} fois par semaine sur {Server_name}, et {Monthly_average} par mois."
 
 # Dynamic commands for 🛟
 CM_DC_🛟_Total:
   English: "{Total} 🛟 have been thrown on {Server_name}."
   French: "{Total} 🛟 ont été lancées sur {Server_name}."
+CM_DC_🛟_Stats:
+  English: "🛟 are thrown {Daily_average} times a week on {Server_name}, and {Monthly_average} per month."
+  French: "Des 🛟 sont lancées {Daily_average} fois par semaine sur {Server_name}, et {Monthly_average} par mois."
 
 # Dynamic commands for 🛑
 CM_DC_🛑_Total:
   English: "{Total} 🛑 have been placed on {Server_name}."
   French: "{Total} 🛑 ont été mis sur {Server_name}."
+CM_DC_🛑_Stats:
+  English: "{Monthly_average} 🛑 per month are placed to {Server_name}."
+  French: "{Monthly_average} 🛑 par mois sont mis sur {Server_name}."
 
 # Clear reaction counting
 RC_Clear_one:

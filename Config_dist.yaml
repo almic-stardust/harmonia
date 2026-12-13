@@ -51,12 +51,14 @@ Discord_servers:
         # Command_name, Only_moderator and Only_owner are optional parameters, but an emoji must
         # always be followed by a colon (:), even if it has no parameters
         "👍":
+          Command_name:      "plusone"
         "🎉":
-          Command_name:      "celebrate"
+          Command_name:      "congrat"
         "🛟":
           Command_name:      "rescue"
           Only_moderators:   True
         "🛑":
+          Command_name:      "stop"
           Only_owner:        True
 
   - Name:                    "server2"
