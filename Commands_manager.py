@@ -85,7 +85,7 @@ async def IRC_dispatcher(Bridge, User, Text):
 	Command = Parts[0].replace("!", "")
 	Remainder = Parts[1] if len(Parts) > 1 else None
 	if Command not in Commands:
-		await Gears.Send(Targets, L10n["CM_Dispatch_invalid_command"][Language])
+		await Gears.Send(Targets, L10n["CM_Error_invalid_command"][Language])
 		return
 	Infos_command, With_args = Commands[Command]
 	# Commands without subcommands
@@ -103,13 +103,39 @@ async def IRC_dispatcher(Bridge, User, Text):
 		Subcommand_called = Parts[0]
 		Arguments = Parts[1] if len(Parts) > 1 else None
 		if Subcommand_called not in Infos_subcommands:
-			await Gears.Send(Targets, L10n["CM_Dispatch_invalid_subcommand"][Language])
+			await Gears.Send(Targets, L10n["CM_Error_invalid_subcommand"][Language])
 			return
 		Function, With_args = Infos_subcommands[Subcommand_called]
 	if With_args:
 		await Function(Targets, User, Arguments)
 	else:
 		await Function(Targets, User)
+
+###############################################################################
+# Register dynamic commands
+###############################################################################
+
+# Dynamic commands allow different Discord servers to handle different emojis with the same command
+def Create_RC_command(Command_name, Emoji):
+	async def RC_command(Context, *, Arguments=None):
+		if Context.guild is None:
+			return
+		Infos_server = Gears.Get_Infos_server_from_Discord_ID(Context.guild.id)
+		if not Infos_server:
+			return
+		await Counted_reactions_handler(Context, Command_name, Emoji, Arguments)
+	RC_command.__name__ = f"Discord_{Command_name}"
+	bot.command(name=Command_name)(RC_command)
+
+def Register_dynamic_commands():
+	for Server in Config["Discord_servers"]:
+		Reactions = Server.get("Reactions_counting", {})
+		if not Reactions.get("Enable"):
+			continue
+		for Emoji, Infos_emoji in Reactions["Emojis"].items():
+			Command_name = Infos_emoji.get("Command_name")
+			if Command_name:
+				Create_RC_command(Command_name, Emoji)
 
 ###############################################################################
 # Misc
@@ -1829,3 +1855,40 @@ async def Discord_polls_info(Context, Poll_ID=None):
 	Targets = await Gears.Get_target_chans(Context.channel.id)
 	User = Context.author.display_name
 	await Polls_info(Targets, User, Poll_ID, True)
+
+###############################################################################
+# Common_handler for counted reactions
+###############################################################################
+
+async def Counted_reactions_handler(Context, Command_name, Emoji, Arguments=None):
+
+	Server_ID = Context.guild.id
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
+	Targets = await Gears.Get_target_chans(Context.channel.id)
+	Reactions_table = Infos_server["Reactions_counting"]["Table"]
+	Server_language = Infos_server["Default_language"]
+
+	if Arguments:
+		Parts = Arguments.split()
+		if len(Parts) > 2:
+			Output = L10n["CM_Error_invalid_syntax"][Server_language] + " " + See_help
+			await Gears.Send(Targets, Output)
+			return
+		Subcommand = Parts[0]
+		Argument = Parts[1] if len(Parts) > 1 else None
+	else:
+		Subcommand = "total"
+
+	if Subcommand == "total":
+		Total = DB_manager.Reactions_get_total(Reactions_table, Emoji)
+		if Total == 0:
+			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji = Emoji)
+		else:
+			Output = L10n[f"CM_DC_{Emoji}_Total"][Server_language].format(
+					Total = Total, Server_name = Infos_server["Name"]
+			)
+
+	else:
+		Output = L10n["CM_Error_invalid_subcommand"][Server_language] + " " + See_help
+
+	await Gears.Send(Targets, Output)

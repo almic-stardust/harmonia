@@ -21,14 +21,12 @@ CM_Error_invalid_syntax:
 CM_Error_permission_denied:
   English: "Error: Permission denied."
   French: "Erreur : Autorisation refusée."
-
-# Commands_manager.IRC_dispatcher()
-CM_Dispatch_invalid_command:
-  English: "Error: Invalid command. See “!help”"
-  French: "Erreur : Commande invalide. Voir « !help »"
-CM_Dispatch_invalid_subcommand:
-  English: "Error: Invalid subcommand. See “!help”"
-  French: "Erreur : Sous-commande invalide. Voir « !help »"
+CM_Error_invalid_command:
+  English: "Error: Invalid command."
+  French: "Erreur : Commande invalide."
+CM_Error_invalid_subcommand:
+  English: "Error: Invalid subcommand."
+  French: "Erreur : Sous-commande invalide."
 
 # Commands_manager.No_help_for_IRC()
 CM_No_help_irc:
@@ -388,6 +386,49 @@ CM_Polls_info_choices_without_votes:
   English: "Choices without a vote:"
   French: "Choix sans vote :"
 
+# Dynamic commands
+CM_DC_Help:
+  English: |
+    Help for the !{Command_name} command:
+    !{Command_name} = Display the last 10 entries
+    !{Command_name} list Number = Display the <Number> last entries
+    !{Command_name} list = Display the complete list
+    !{Command_name} total = Display the current total of {Emoji}
+    !{Command_name} stats = Display some stats
+  French: |
+    Aide pour la commande !{Command_name} :
+    !{Command_name} = Afficher les 10 dernières entrées
+    !{Command_name} list Number = Afficher les <Number> dernières entrées
+    !{Command_name} list = Afficher la liste complète
+    !{Command_name} total = Afficher le total actuel de {Emoji}
+    !{Command_name} stats = Afficher des statistiques
+CM_DC_See_help:
+  English: "See “!{Command_name} help”"
+  French: "Voir « !{Command_name} help »"
+CM_DC_None_yet:
+  English: "No distribution of {Emoji} for the time being."
+  French: "Aucune distribution de {Emoji} pour le moment."
+
+# Dynamic commands for 👍
+CM_DC_👍_Total:
+  English: "A total of {Total} 👍 has been given on {Server_name}."
+  French: "Un total de {Total} 👍 a été donné sur {Server_name}."
+
+# Dynamic commands for 🎉
+CM_DC_🎉_Total:
+  English: "🎉 have been thrown {Total} times on {Server_name}!"
+  French: "Des 🎉 ont été jetés {Total} fois sur {Server_name} !"
+
+# Dynamic commands for 🛟
+CM_DC_🛟_Total:
+  English: "{Total} 🛟 have been thrown on {Server_name}."
+  French: "{Total} 🛟 ont été lancées sur {Server_name}."
+
+# Dynamic commands for 🛑
+CM_DC_🛑_Total:
+  English: "{Total} 🛑 have been placed on {Server_name}."
+  French: "{Total} 🛑 ont été mis sur {Server_name}."
+
 # Clear reaction counting
 RC_Clear_one:
   English: "A moderator removed all {Emoji} from [this message]({Message_link})"
@@ -401,8 +442,8 @@ RC_👍_Only_one:
   English: "a"
   French: "un"
 RC_👍_Addition:
-  English: "{Display_name} gave {Number} 👍 in [this message]({Message_link})"
-  French: "{Display_name} a donné {Number} 👍 dans [ce message]({Message_link})"
+  English: "{Display_name} gave {Number} 👍 in relation to [this message]({Message_link})"
+  French: "{Display_name} a donné {Number} 👍 en lien avec [ce message]({Message_link})"
 RC_👍_Error_only_count_moderators:
   English: "{Display_name} put a 👍 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis un 👍 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -413,36 +454,16 @@ RC_👍_Deletion_reaction:
   English: "Someone removed their 👍 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé son 👍 de [ce message]({Message_link})"
 RC_👍_Deletion_message:
-  English: "Someone removed {Number} 👍 by deleting a message."
-  French: "Quelqu’un a enlevé {Number} 👍 en supprimant un message."
-
-# Reaction counting for 💯
-RC_💯_Only_one:
-  English: "a"
-  French: "un"
-RC_💯_Addition:
-  English: "{Display_name} put {Number} 💯 in [this message]({Message_link})"
-  French: "{Display_name} a mis {Number} 💯 dans [ce message]({Message_link})"
-RC_💯_Error_only_count_moderators:
-  English: "{Display_name} put a 💯 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
-  French: "{Display_name} a mis un 💯 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
-RC_💯_Error_only_count_owner:
-  English: "{Display_name} put a 💯 on [this message]({Message_link}), but it's only added in the count when it comes from the bot's owner."
-  French: "{Display_name} a mis un 💯 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
-RC_💯_Deletion_reaction:
-  English: "Someone removed their 💯 from [this message]({Message_link})"
-  French: "Quelqu’un a enlevé son 💯 de [ce message]({Message_link})"
-RC_💯_Deletion_message:
-  English: "Bad grade? Someone removed {Number} 💯 by deleting a message."
-  French: "Mauvaise note ? Quelqu’un a enlevé {Number} 💯 en supprimant un message."
+  English: "Someone removed {Number} 👍 by deleting a message"
+  French: "Quelqu’un a enlevé {Number} 👍 en supprimant un message"
 
 # Reaction counting for 🎉
 RC_🎉_Only_one:
   English: "some"
   French: "des"
 RC_🎉_Addition:
-  English: "{Display_name} threw {Number} 🎉 in [this message]({Message_link})"
-  French: "{Display_name} a jeté {Number} 🎉 dans [ce message]({Message_link})"
+  English: "{Display_name} threw {Number} 🎉 in relation to [this message]({Message_link})!"
+  French: "{Display_name} a jeté {Number} 🎉 en lien avec [ce message]({Message_link}) !"
 RC_🎉_Error_only_count_moderators:
   English: "{Display_name} put 🎉 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis des 🎉 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -453,16 +474,16 @@ RC_🎉_Deletion_reaction:
   English: "Someone removed their 🎉 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé ses 🎉 de [ce message]({Message_link})"
 RC_🎉_Deletion_message:
-  English: "Party’s over! Someone removed {Number} 🎉 by deleting a message."
-  French: "La fête est finie ! Quelqu’un a enlevé {Number} 🎉 en supprimant un message."
+  English: "Party’s over! Someone removed {Number} 🎉 by deleting a message"
+  French: "La fête est finie ! Quelqu’un a enlevé {Number} 🎉 en supprimant un message"
 
 # Reaction counting for 🛟
 RC_🛟_Only_one:
   English: "a"
   French: "une"
 RC_🛟_Addition:
-  English: "{Display_name} threw {Number} 🛟 in [this message]({Message_link})"
-  French: "{Display_name} a lancé {Number} 🛟 dans [ce message]({Message_link})"
+  English: "{Display_name} threw {Number} 🛟 in relation to [this message]({Message_link})"
+  French: "{Display_name} a lancé {Number} 🛟 en lien avec [ce message]({Message_link})"
 RC_🛟_Error_only_count_moderators:
   English: "{Display_name} put a 🛟 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis une 🛟 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -473,25 +494,25 @@ RC_🛟_Deletion_reaction:
   English: "Someone removed their 🛟 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé sa 🛟 de [ce message]({Message_link})"
 RC_🛟_Deletion_message:
-  English: "Letting you sink? Someone removed {Number} 🛟 by deleting a message."
-  French: "On vous laisse couler ? Quelqu’un a enlevé {Number} 🛟 en supprimant un message."
+  English: "Letting you sink? Someone removed {Number} 🛟 by deleting a message"
+  French: "On vous laisse couler ? Quelqu’un a enlevé {Number} 🛟 en supprimant un message"
 
 # Reaction counting for 🛑
 RC_🛑_Only_one:
   English: "a"
   French: "un"
 RC_🛑_Addition:
-  English: "{Display_name} placed {Number} 🛑 in [this message]({Message_link})"
-  French: "{Display_name} a posé {Number} 🛑 dans [ce message]({Message_link})"
+  English: "{Display_name} placed {Number} 🛑 in relation to [this message]({Message_link})"
+  French: "{Display_name} a posé {Number} 🛑 en lien avec [ce message]({Message_link})"
 RC_🛑_Error_only_count_moderators:
   English: "{Display_name} put a 🛑 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
-  French: "{Display_name} a mis une 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
+  French: "{Display_name} a mis un 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
 RC_🛑_Error_only_count_owner:
   English: "{Display_name} put a 🛑 on [this message]({Message_link}), but it's only added in the count when it comes from the bot's owner."
-  French: "{Display_name} a mis une 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
+  French: "{Display_name} a mis un 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient du propriétaire du bot."
 RC_🛑_Deletion_reaction:
   English: "Someone removed their 🛑 from [this message]({Message_link})"
   French: "Quelqu’un a enlevé son 🛑 de [ce message]({Message_link})"
 RC_🛑_Deletion_message:
-  English: "No more problems? Someone removed {Number} 🛑 by deleting a message."
-  French: "Plus de problème ? Quelqu’un a enlevé {Number} 🛑 en supprimant un message."
+  English: "No more problems? Someone removed {Number} 🛑 by deleting a message"
+  French: "Plus de problème ? Quelqu’un a enlevé {Number} 🛑 en supprimant un message"

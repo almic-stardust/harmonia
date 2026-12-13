@@ -13,6 +13,7 @@ async def main():
 	Bot_task = asyncio.create_task(Discord_manager.bot.start(Config["Discord"]["Token"]))
 	Shutdown_task = asyncio.create_task(Commands_manager.Request_shutdown.wait())
 	Startup_failed_task = asyncio.create_task(Startup_failed.wait())
+	Commands_manager.Register_dynamic_commands()
 	try:
 		await Wait_for_events(Bot_task, Shutdown_task, Startup_failed_task)
 	finally:

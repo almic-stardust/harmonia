@@ -460,7 +460,7 @@ def Reactions_deletion(Table, Chan_ID, Message_ID, Emoji):
 		Cursor.execute(f"""
 				UPDATE {Table} SET count = count - 1
 				WHERE chan_id = %s AND message_id = %s AND emoji = %s AND count > 0""",
-				(Chan_ID, Message_ID, Emoji)
+				[Chan_ID, Message_ID, Emoji]
 		)
 		Reaction_is_present = Cursor.rowcount > 0
 		if Reaction_is_present:
@@ -488,7 +488,7 @@ def Reactions_clear(Table, Chan_ID, Message_ID, Emoji=None):
 			Cursor.execute(f"""
 					DELETE FROM {Table}
 					WHERE chan_id = %s AND message_id = %s""",
-					(Chan_ID, Message_ID)
+					[Chan_ID, Message_ID]
 			)
 		else:
 			Cursor.execute(f"""
@@ -514,6 +514,29 @@ def Reactions_fetch(Table, Chan_ID, Message_ID):
 		)
 		Result = Cursor.fetchall()
 		return Result
+	except MySQLdb.Error as Error:
+		print(f"[DB] Error: {Error}")
+		sys.exit(1)
+	finally:
+		Cursor.close()
+		Connection.close()
+
+def Reactions_get_total(Table, Emoji):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor()
+	try:
+		if not Table.isidentifier():
+			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Cursor.execute(f"""
+				SELECT SUM(count) FROM {Table}
+				WHERE emoji = %s""",
+				[Emoji]
+		)
+		Result = Cursor.fetchone()
+		Total = 0
+		if Result and Result[0] is not None:
+			Total = Result[0]
+		return Total
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
