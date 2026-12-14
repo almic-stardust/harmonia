@@ -54,12 +54,12 @@ To build the package mysqlclient:
 Create the virtual environment:
 
 	% python3.13 -m venv ~/.local/pydle-python3.13
-	% ~/.local/pydle-python3.13/bin/python -m pip install discord.py pydle PyYAML mysqlclient python-dateutil
+	% ~/.local/pydle-python3.13/bin/python -m pip install discord.py pydle PyYAML mysqlclient python-dateutil tzdata
 
 When you’ll have to upgrade the venv:
 
 	% ~/.local/pydle-python3.13/bin/python -m pip install --upgrade pip
-	% ~/.local/pydle-python3.13/bin/python -m pip install --upgrade --log ~/pip_log-`date +%Y%m%d` discord.py pydle PyYAML mysqlclient python-dateutil
+	% ~/.local/pydle-python3.13/bin/python -m pip install --upgrade --log ~/pip_log-`date +%Y%m%d` discord.py pydle PyYAML mysqlclient python-dateutil tzdata
 
 When you’ll upgrade your Linux distribution, the Python version will change and you’ll have to recreate the venv.
 
@@ -81,7 +81,6 @@ extraction.
 	    reply_to                    BIGINT UNSIGNED NULL,
 	    user                        VARCHAR(32) NOT NULL,
 	    content_history             TEXT NOT NULL,
-	    attachments                 JSON NULL,
 	    reactions                   JSON NULL,
 	    relayed                     BOOLEAN NOT NULL DEFAULT FALSE,
 	    expired                     BOOLEAN NOT NULL DEFAULT FALSE,

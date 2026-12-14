@@ -4,6 +4,7 @@ import sys
 import yaml
 from pathlib import Path
 import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # Load the configuration file
 Config_file = "Config.yaml"
@@ -110,6 +111,8 @@ if Localization["Default_language"] not in Available_languages:
 
 if "Local_timezone" not in Config:
 	Config["Local_timezone"] = "UTC"
+if "Local_timeformat" not in Config:
+	Config["Local_timeformat"] = "%d/%m %H:%M"
 
 Optional = {
 	"Mail": (
@@ -233,12 +236,35 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 	Server_IDs_already_processed.add(Server_ID)
 
 	# Optional: default language for this Discord server
-	if Server.get("Default_language") not in (None, ""):
+	if Server.get("Default_language") in (None, ""):
+		Server["Default_language"] = Config["Localization"]["Default_language"]
+	else:
 		if Server["Default_language"] not in Config["Localization"]["Available_languages"]:
 			print(f"[Config] Error: “{Name}.Default_language” must be one of the languages listed in “Localization.Available_languages”.")
 			sys.exit(1)
+
+	# Optional: timezone
+	if Server.get("Timezone") in (None, ""):
+		Server["Timezone"] = Config["Local_timezone"]
 	else:
-		Server["Default_language"] = Config["Localization"]["Default_language"]
+		Timezone = Server["Timezone"]
+		if not isinstance(Timezone, str) or not Timezone:
+			print(f"[Config] Error: “{Name}.Timezone” must be a valid timezone.")
+			sys.exit(1)
+		try:
+			ZoneInfo(Timezone)
+		except (ZoneInfoNotFoundError, ValueError):
+			print(f"[Config] Error: “{Name}.Timezone” must be a valid timezone.")
+			sys.exit(1)
+
+	# Optional: time format
+	if Server.get("Timeformat") in (None, ""):
+		Server["Timeformat"] = Config["Local_timeformat"]
+	else:
+		Timeformat = Server["Timeformat"]
+		if not isinstance(Timeformat, str) or not Timeformat:
+			print(f"[Config] Error: “{Name}.Timeformat” must be a non-empty string.")
+			sys.exit(1)
 
 	# Optional: logging chan
 	if Server.get("Log_chan_ID") not in (None, ""):

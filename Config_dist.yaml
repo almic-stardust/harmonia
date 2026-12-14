@@ -1,7 +1,15 @@
 # You must restart the bot if you modify this file. And if you use the web display of the history,
 # don’t forget Uvicorn
 
-Local_timezone:              "Europe/Paris"
+# France                     "Europe/Paris"
+# UK                         "Europe/London"
+# US                         "America/New_York"
+# Default is UTC
+Local_timezone:              ""
+# French format (default)    "%d/%m %H:%M"
+# British format             "%d/%m %-I:%M %p"
+# US format                  "%m/%d %-I:%M %p"
+Local_timeformat:            ""
 
 Discord:
   Bot_owner:                 ""
@@ -33,8 +41,11 @@ Localization:
 Discord_servers:
   - Name:                    "server1"
     Discord_ID:              ID_server1
-    # If the default language on this server differs from the bot’s overall default language
+    # If different from the bot’s overall default language
     Default_language:        "French"
+    # If different from the local timezone and timeformat
+    Timezone:                ""
+    Timeformat:              ""
     # An optional logging chan, for reporting member arrivals/departures, counted reactions, etc. If
     # you fill in this field, the corresponding chan must have been created on Discord.
     Log_chan_ID:             ID_chan
