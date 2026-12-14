@@ -48,8 +48,9 @@ Discord_servers:
       Enable:                True
       Table:                 "bot_server1_reactions"
       Emojis:
-        # Command_name, Only_moderator and Only_owner are optional parameters, but an emoji must
-        # always be followed by a colon (:), even if it has no parameters
+        # Command_name, Only_moderators and Only_owner are optional parameters, but an emoji must
+        # always be followed by a colon (:), even if it has no parameters. Whenever a Command_name
+        # is supplied it must be a valid Discord command name, and unique within that server.
         "👍":
           Command_name:      "plusone"
         "🎉":

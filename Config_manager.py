@@ -1,12 +1,25 @@
 # -*- coding: utf-8 -*-
 
 import sys
-from pathlib import Path
 import yaml
+from pathlib import Path
+import re
 
-with open("Config.yaml", "r") as File:
-	# Config is a variable, so this file is named Config_manager.py
-	Config = yaml.safe_load(File) or {}
+# Load the configuration file
+Config_file = "Config.yaml"
+try:
+	with open(Config_file, "r") as File:
+		# Config is a variable, so this file is named Config_manager.py
+		Config = yaml.safe_load(File) or {}
+except FileNotFoundError:
+	print(f"[Config] Error: Configuration file “{Config_file}” doesn’t exist.")
+	sys.exit(1)
+except (OSError, UnicodeDecodeError, yaml.YAMLError) as Error:
+	print(f"[Config] Error: Can’t load Configuration file “{Config_file}”: {Error}")
+	sys.exit(1)
+if not isinstance(Config, dict):
+	print(f"[Config] Error: Configuration file “{Config_file}” must contain a YAML mapping.")
+	sys.exit(1)
 Config["Enabled_sections"] = {}
 
 ###############################################################################
@@ -129,8 +142,12 @@ for Section, Keys in Optional.items():
 ###############################################################################
 
 def Validate_emojis_parameters(Emojis, Server_name):
+
 	Validated_emojis = {}
+	Command_names_already_processed = set()
+
 	for Emoji, Infos_emoji in Emojis.items():
+
 		if not isinstance(Emoji, str) or not Emoji.strip():
 			print(f"[Config] Error: Every emoji in “{Server_name}.Reactions_counting.Emojis” must be a non-empty string.")
 			sys.exit(1)
@@ -144,10 +161,22 @@ def Validate_emojis_parameters(Emojis, Server_name):
 		if Unknown_keys:
 			print(f"[Config] Error: Unknown keys for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis”: {Unknown_keys}.")
 			sys.exit(1)
+
 		if "Command_name" in Infos_emoji:
-			if not isinstance(Infos_emoji["Command_name"], str) or not Infos_emoji["Command_name"]:
-				print(f"[Config] Error: “Command_name” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be a non-empty string.")
+			Command_name = Infos_emoji["Command_name"]
+			Is_command_name_valid = (
+					isinstance(Command_name, str)
+					and re.fullmatch(r"[\w-]{1,32}", Command_name, flags=re.UNICODE)
+					and Command_name == Command_name.lower()
+			)
+			if not Is_command_name_valid:
+				print(f"[Config] Error: “Command_name” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be a valid Discord command name (1-32 lowercase letters, numbers, hyphens or underscores).")
 				sys.exit(1)
+			if Command_name in Command_names_already_processed:
+				print(f"[Config] Error: Duplicate Command_name “{Command_name}” in “{Server_name}.Reactions_counting.Emojis”. Each emoji must have a unique command name.")
+				sys.exit(1)
+			Command_names_already_processed.add(Command_name)
+
 		if "Only_moderators" in Infos_emoji:
 			if not isinstance(Infos_emoji["Only_moderators"], bool):
 				print(f"[Config] Error: “Only_moderators” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be True or False.")
@@ -156,11 +185,13 @@ def Validate_emojis_parameters(Emojis, Server_name):
 			if not isinstance(Infos_emoji["Only_owner"], bool):
 				print(f"[Config] Error: “Only_owner” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be True or False.")
 				sys.exit(1)
+
 		Validated_emojis[Emoji] = {
 				"Command_name": Infos_emoji.get("Command_name"),
 				"Only_moderators": Infos_emoji.get("Only_moderators", False),
 				"Only_owner": Infos_emoji.get("Only_owner", False)
 		}
+
 	return Validated_emojis
 
 ###############################################################################
