@@ -37,8 +37,6 @@ if Users_enabled:
 	Users_table = Config["Users"]["Table"]
 # Times stored in the DB are in UTC
 UTC = datetime.timezone.utc
-# Timezone used when interpreting user input or displaying dates
-Timezone = ZoneInfo(Config["Server_timezone"])
 HTTP_session = None
 Users_buffers = {}
 Map_pending_downloads = {}

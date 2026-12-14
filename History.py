@@ -15,13 +15,12 @@ from Config_manager import Config
 import Gears
 import DB_manager
 
+Local_TZ = ZoneInfo(Config["Local_timezone"])
+# Times stored in the DB are in UTC
+UTC = datetime.timezone.utc
 Users_enabled = Config["Enabled_sections"]["Users"]
 if Users_enabled:
 	Users_table = Config["Users"]["Table"]
-# Times stored in the DB are in UTC
-UTC = datetime.timezone.utc
-# Timezone used when interpreting user input or displaying dates
-Timezone = ZoneInfo(Config["Server_timezone"])
 
 ###############################################################################
 # Handling attachments
@@ -178,7 +177,7 @@ def Determine_filenames(Table, Storage_folder, Date, Attachments):
 async def Download_from_Discord(Table, Storage_folder, Message):
 	from Discord_manager import Register_destination_in_MPD
 	Other_source_folder = os.path.join(Storage_folder, "other_sources")
-	Date = Message.created_at.astimezone(Timezone).strftime("%Y%m%d")
+	Date = Message.created_at.astimezone(Local_TZ).strftime("%Y%m%d")
 	Attachments = []
 	Downloaded_filenames = []
 	# Determine the filename now to avoid duplicates, including when a message contains the same

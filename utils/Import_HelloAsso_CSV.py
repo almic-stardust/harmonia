@@ -13,8 +13,6 @@ import DB_manager
 
 # Times stored in the DB are UTC
 UTC = datetime.timezone.utc
-# Timezone used when interpreting user input or displaying dates
-Timezone = ZoneInfo(Config["Server_timezone"])
 Filename = sys.argv[1]
 
 if not Config["Enabled_sections"]["Users"]:

@@ -1,7 +1,7 @@
 # You must restart the bot if you modify this file. And if you use the web display of the history,
 # don’t forget Uvicorn
 
-Server_timezone:             "Europe/Paris"
+Local_timezone:              "Europe/Paris"
 
 Discord:
   Bot_owner:                 ""
@@ -16,7 +16,7 @@ mysqlclient:
   password:                  ""
   database:                  ""
   charset:                   "utf8mb4"
-  # Guarantee UTC regardless of server configuration
+  # Guarantee UTC regardless of local configuration
   init_command:              "SET time_zone = '+00:00'"
 
 Mail:

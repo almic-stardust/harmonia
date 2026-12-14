@@ -108,8 +108,8 @@ if Localization["Default_language"] not in Available_languages:
 # General: optional sections
 ###############################################################################
 
-if "Server_timezone" not in Config:
-	Config["Server_timezone"] = "UTC"
+if "Local_timezone" not in Config:
+	Config["Local_timezone"] = "UTC"
 
 Optional = {
 	"Mail": (

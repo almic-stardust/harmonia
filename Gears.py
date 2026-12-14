@@ -17,6 +17,7 @@ IRC_enabled = Config["Enabled_sections"]["IRC"]
 if IRC_enabled:
 	import IRC_manager
 	IRC_task = None
+Local_TZ = ZoneInfo(Config["Local_timezone"])
 List_of_servers = {}
 for Server in Config["Discord_servers"]:
 	ID = int(Server["Discord_ID"])
@@ -195,9 +196,7 @@ def Get_Infos_server_from_Discord_ID(Server_ID):
 ###############################################################################
 
 # Prevent Get_Discord_pseudo() and Determine_language() from becoming out of sync with the DB
-@tasks.loop(time=datetime.time(
-		hour=12, minute=0, second=0, tzinfo=ZoneInfo(Config["Server_timezone"])
-))
+@tasks.loop(time=datetime.time(hour=12, minute=0, second=0, tzinfo=Local_TZ))
 async def Synchronize_users():
 	global Users
 	Users = await asyncio.to_thread(Users_fetch_users, Users_table)

@@ -19,16 +19,15 @@ Request_shutdown = asyncio.Event()
 IRC_enabled = Config["Enabled_sections"]["IRC"]
 if IRC_enabled:
 	import IRC_manager
+Local_TZ = ZoneInfo(Config["Local_timezone"])
+# Times stored in the DB are in UTC
+UTC = datetime.timezone.utc
 Users_enabled = Config["Enabled_sections"]["Users"]
 if Users_enabled:
 	Users_table = Config["Users"]["Table"]
 Polls_enabled = Config["Enabled_sections"]["Polls"]
 if Polls_enabled:
 	Polls_table = Config["Polls"]["Table"]
-# Times stored in the DB are in UTC
-UTC = datetime.timezone.utc
-# Timezone used when interpreting user input or displaying dates
-Timezone = ZoneInfo(Config["Server_timezone"])
 Straws_bag = {}
 Straws_bag["Common_key"] = {}
 Straws_bag["Participants"] = []
@@ -665,8 +664,8 @@ async def Polls_members(Targets, User, List_of_users, From_Discord=False):
 			Output += f"• {Infos_user['Pseudo']} "
 			Output += L10n["CM_Polls_members_not_authorized_vote"][Language] + " "
 		if Infos_user["Registration"] is not None:
-			Registration = Infos_user["Registration"].astimezone(Timezone).strftime("%d/%m/%Y")
-			Last_renewal = Infos_user["Last_renewal"].astimezone(Timezone).strftime("%d/%m/%Y")
+			Registration = Infos_user["Registration"].astimezone(Local_TZ).strftime("%d/%m/%Y")
+			Last_renewal = Infos_user["Last_renewal"].astimezone(Local_TZ).strftime("%d/%m/%Y")
 			if Infos_user["Penultimate_year"]:
 				Output += L10n["CM_Polls_members_infos_penultimate"][Language].format(
 					Last_renewal=Last_renewal,
@@ -747,12 +746,12 @@ async def Polls_adhesion(Targets, User, Arguments, Context=None):
 		await Gears.Send(Targets, Output, Output_IRC)
 		return
 	if len(Parts) == 2:
-		Date = datetime.datetime.now(Timezone)
+		Date = datetime.datetime.now(Local_TZ)
 	elif len(Parts) == 3:
 		Date = Parts[2]
 		try:
-			# The given date is interpreted as being in Timezone
-			Date = datetime.datetime.strptime(Date, "%Y%m%d").replace(tzinfo=Timezone)
+			# The given date is interpreted as being in the local timezone
+			Date = datetime.datetime.strptime(Date, "%Y%m%d").replace(tzinfo=Local_TZ)
 		except ValueError:
 			Output = L10n["CM_Polls_adhesion_error_date"][Language] + " " + Help_usage
 			if IRC_enabled:
@@ -779,7 +778,7 @@ async def Polls_adhesion(Targets, User, Arguments, Context=None):
 		for Renewal in Infos_user["Renewals"].values():
 			Renewals.extend(Renewal)
 		if Year in Infos_user["Renewals"] and Date in Infos_user["Renewals"][Year]:
-			Date = Date.astimezone(Timezone).strftime("%d/%m/%Y")
+			Date = Date.astimezone(Local_TZ).strftime("%d/%m/%Y")
 			Output = L10n["CM_Polls_adhesion_error_already_renewed"][Language].format(
 					Pseudo=Pseudo, Date=Date
 			)
@@ -801,7 +800,7 @@ async def Polls_adhesion(Targets, User, Arguments, Context=None):
 			Infos_user["Renewals"][Year].sort()
 			Infos_user["Renewals"] = dict(sorted(Infos_user["Renewals"].items()))
 		DB_manager.Users_manage_user(Users_table, "Update", Infos_user)
-		Date = Date.astimezone(Timezone).strftime("%d/%m/%Y")
+		Date = Date.astimezone(Local_TZ).strftime("%d/%m/%Y")
 		Output += L10n["CM_Polls_adhesion_renewed"][Language].format(Pseudo=Pseudo, Date=Date)
 
 	# New member
@@ -823,7 +822,7 @@ async def Polls_adhesion(Targets, User, Arguments, Context=None):
 		Infos_user["Contributions"] =				None
 		Infos_user["Last_medium"] =					"Harmonia"
 		DB_manager.Users_manage_user(Users_table, "Add", Infos_user)
-		Date = Date.astimezone(Timezone).strftime("%d/%m/%Y")
+		Date = Date.astimezone(Local_TZ).strftime("%d/%m/%Y")
 		Output += L10n["CM_Polls_adhesion_added"][Language].format(Pseudo=Pseudo, Date=Date)
 
 	if IRC_enabled:
@@ -1396,7 +1395,7 @@ async def Polls_proxy_delegate(Targets, Context, User, Is_moderator, Proxy_holde
 			Output = L10n["CM_Polls_proxdeleg_error_unauthorized"][Language]
 			await Gears.Send(Targets, Output)
 			return
-	Now = datetime.datetime.now(Timezone)
+	Now = datetime.datetime.now(Local_TZ)
 	for Old_holder in Proxies:
 		if User in Proxies[Old_holder]:
 			if Old_holder == Proxy_holder:
@@ -1741,7 +1740,7 @@ async def Polls_info(Targets, User, Poll_ID=None, From_Discord=False):
 		await Gears.Send(Targets, Output, Output_IRC)
 		return
 
-	Creation_date = Infos_poll["Creation_date"].astimezone(Timezone).strftime("%d/%m/%Y")
+	Creation_date = Infos_poll["Creation_date"].astimezone(Local_TZ).strftime("%d/%m/%Y")
 	Choices = Infos_poll["Choices"]
 	# Blank votes will be displayed after the votes
 	Choices[0] = L10n["CM_Polls_word_for_blanks"][Language]
