@@ -65,9 +65,12 @@ Discord_servers:
         "👍":
           Command_name:      "plusone"
         "🎉":
-          Command_name:      "congrat"
+          Command_name:      "confetti"
         "🛟":
           Command_name:      "rescue"
+          Action:
+            Name:            "schedule_meeting"
+            File:            "Actions.py"
           Only_moderators:   True
         "🛑":
           Command_name:      "stop"

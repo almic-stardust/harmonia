@@ -160,7 +160,12 @@ def Validate_emojis_parameters(Emojis, Server_name):
 		if not isinstance(Infos_emoji, dict):
 			print(f"[Config] Error: Configuration for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be a YAML mapping.")
 			sys.exit(1)
-		Unknown_keys = set(Infos_emoji) - {"Command_name", "Only_moderators", "Only_owner"}
+		Unknown_keys = set(Infos_emoji) - {
+				"Command_name",
+				"Action",
+				"Only_moderators",
+				"Only_owner"
+		}
 		if Unknown_keys:
 			print(f"[Config] Error: Unknown keys for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis”: {Unknown_keys}.")
 			sys.exit(1)
@@ -169,7 +174,7 @@ def Validate_emojis_parameters(Emojis, Server_name):
 			Command_name = Infos_emoji["Command_name"]
 			Is_command_name_valid = (
 					isinstance(Command_name, str)
-					and re.fullmatch(r"[\w-]{1,32}", Command_name, flags=re.UNICODE)
+					and re.fullmatch(r"[\w-]{1,32}", Command_name, flags=re.UNICODE) is not None
 					and Command_name == Command_name.lower()
 			)
 			if not Is_command_name_valid:
@@ -180,6 +185,22 @@ def Validate_emojis_parameters(Emojis, Server_name):
 				sys.exit(1)
 			Command_names_already_processed.add(Command_name)
 
+		if "Action" not in Infos_emoji:
+			Action = None
+		else:
+			Action = Infos_emoji["Action"]
+			if not isinstance(Action, dict):
+				print(f"[Config] Error: “Action” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be a YAML mapping.")
+				sys.exit(1)
+			Unknown_action_keys = set(Action) - {"Name", "File"}
+			if Unknown_action_keys:
+				print(f"[Config] Error: Unknown keys in “Action” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis”: {Unknown_action_keys}.")
+				sys.exit(1)
+			for Key in ("Name", "File"):
+				if Key not in Action or not isinstance(Action[Key], str) or not Action[Key].strip():
+					print(f"[Config] Error: “Action.{Key}” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” is missing or invalid (must be a non-empty string).")
+					sys.exit(1)
+
 		if "Only_moderators" in Infos_emoji:
 			if not isinstance(Infos_emoji["Only_moderators"], bool):
 				print(f"[Config] Error: “Only_moderators” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be True or False.")
@@ -189,8 +210,10 @@ def Validate_emojis_parameters(Emojis, Server_name):
 				print(f"[Config] Error: “Only_owner” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be True or False.")
 				sys.exit(1)
 
+		# Store validated parameters
 		Validated_emojis[Emoji] = {
 				"Command_name": Infos_emoji.get("Command_name"),
+				"Action": Action,
 				"Only_moderators": Infos_emoji.get("Only_moderators", False),
 				"Only_owner": Infos_emoji.get("Only_owner", False)
 		}
