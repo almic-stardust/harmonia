@@ -33,8 +33,7 @@ def History_update_filename(Table, Old_filename, New_filename):
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
 		# Check if there is an entry with Old_filename in its content_history field
 		Cursor.execute(f"""
-				SELECT message_id, content_history
-				FROM {Table}
+				SELECT message_id, content_history FROM {Table}
 				WHERE JSON_SEARCH(content_history, 'one', %s) IS NOT NULL """,
 				# For Cursor.execute(Query, Values) the second argument must be a sequence of
 				# parameters, even if there is only one value. In some functions, parameters must be
@@ -537,6 +536,34 @@ def Reactions_get_total(Table, Emoji):
 		if Result and Result[0] is not None:
 			Total = Result[0]
 		return Total
+	except MySQLdb.Error as Error:
+		print(f"[DB] Error: {Error}")
+		sys.exit(1)
+	finally:
+		Cursor.close()
+		Connection.close()
+
+def Reactions_get_list(Table, Emoji, Limit=None):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor()
+	try:
+		if not Table.isidentifier():
+			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		# If Limit is provided, fetch only that many records, else fetch all
+		if Limit:
+			Cursor.execute(f"""
+					SELECT date, chan_id, message_id, count FROM {Table}
+					WHERE emoji = %s ORDER BY id DESC LIMIT %s""",
+					[Emoji, Limit]
+			)
+		else:
+			Cursor.execute(f"""
+					SELECT date, chan_id, message_id, count FROM {Table}
+					WHERE emoji = %s ORDER BY id DESC""",
+					[Emoji]
+			)
+		Result = Cursor.fetchall()
+		return Result
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)

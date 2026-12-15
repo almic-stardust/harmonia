@@ -390,17 +390,17 @@ CM_Polls_info_choices_without_votes:
 CM_DC_Help:
   English: |
     Help for the !{Command_name} command:
-    !{Command_name} = Display the last 10 entries
+    !{Command_name} = Display the current total of {Emoji}
+    !{Command_name} list = Display the last 5 entries
     !{Command_name} list Number = Display the <Number> last entries
-    !{Command_name} list = Display the complete list
-    !{Command_name} total = Display the current total of {Emoji}
+    !{Command_name} list all = Display the complete list
     !{Command_name} stats = Display some stats
   French: |
     Aide pour la commande !{Command_name} :
-    !{Command_name} = Afficher les 10 dernières entrées
+    !{Command_name} = Afficher le total actuel de {Emoji}
+    !{Command_name} list = Afficher les 5 dernières entrées
     !{Command_name} list Number = Afficher les <Number> dernières entrées
-    !{Command_name} list = Afficher la liste complète
-    !{Command_name} total = Afficher le total actuel de {Emoji}
+    !{Command_name} list all = Afficher la liste complète
     !{Command_name} stats = Afficher des statistiques
 CM_DC_See_help:
   English: "See “!{Command_name} help”"

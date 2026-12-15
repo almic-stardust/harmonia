@@ -122,7 +122,7 @@ def Create_RC_command(Command_name, Emoji):
 		Infos_server = Gears.Get_Infos_server_from_Discord_ID(Context.guild.id)
 		if not Infos_server:
 			return
-		await Counted_reactions_handler(Context, Command_name, Emoji, Arguments)
+		await Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, Arguments)
 	RC_command.__name__ = f"Discord_{Command_name}"
 	bot.command(name=Command_name)(RC_command)
 
@@ -1859,12 +1859,11 @@ async def Discord_polls_info(Context, Poll_ID=None):
 # Common_handler for counted reactions
 ###############################################################################
 
-async def Counted_reactions_handler(Context, Command_name, Emoji, Arguments=None):
+async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, Arguments=None):
 
-	Server_ID = Context.guild.id
-	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Server_ID)
-	Targets = await Gears.Get_target_chans(Context.channel.id)
+	Server_ID = Infos_server["Discord_ID"]
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
+	Targets = await Gears.Get_target_chans(Context.channel.id)
 	Server_language = Infos_server["Default_language"]
 	See_help = L10n[f"CM_DC_See_help"][Server_language].format(Command_name=Command_name)
 
@@ -1878,11 +1877,16 @@ async def Counted_reactions_handler(Context, Command_name, Emoji, Arguments=None
 		Argument = Parts[1] if len(Parts) > 1 else None
 	else:
 		Subcommand = "total"
+		Argument = None
 
 	if Subcommand == "help":
 		Output = L10n[f"CM_DC_Help"][Server_language].format(Command_name=Command_name, Emoji=Emoji)
 
 	elif Subcommand == "total":
+		if Argument:
+			Output = L10n["CM_Error_invalid_syntax"][Server_language] + " " + See_help
+			await Gears.Send(Targets, Output)
+			return
 		Total = DB_manager.Reactions_get_total(Reactions_table, Emoji)
 		if Total == 0:
 			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
@@ -1891,7 +1895,47 @@ async def Counted_reactions_handler(Context, Command_name, Emoji, Arguments=None
 					Total=Total, Server_name=Infos_server["Name"]
 			)
 
+	elif Subcommand == "list":
+		if not Argument:
+			Limit = 5
+		elif Argument == "all":
+			Limit = None
+		else:
+			try:
+				Limit = int(Argument)
+				if Limit <= 0:
+					raise ValueError
+			except (TypeError, ValueError):
+				Output = L10n["CM_Error_invalid_syntax"][Server_language] + " " + See_help
+				await Gears.Send(Targets, Output)
+				return
+		Reactions = DB_manager.Reactions_get_list(Reactions_table, Emoji, Limit)
+		if not Reactions:
+			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
+		else:
+			Output = []
+			for Reaction in Reactions:
+				Date, Chan_ID, Message_ID, Number = Reaction
+				Local_TF = Config["Local_timeformat"]
+				Local_time = Date.astimezone(Local_TZ).strftime(Local_TF)
+				Server_TZ = ZoneInfo(Infos_server["Timezone"])
+				Server_TF = Infos_server["Timeformat"]
+				Server_time = Date.astimezone(Server_TZ).strftime(Server_TF).lower()
+				Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
+				Line = f"[{Local_time}]({Message_link}) ({Server_time}) "
+				for Counter in range(Number):
+					Line += f"{Emoji}"
+				Output.append(Line)
+		# Reverse the list, to show the oldest first and the most recent last
+		Output.reverse()
+		Output = "\n".join(Output)
+
 	elif Subcommand == "stats":
+
+		if Argument:
+			Output = L10n["CM_Error_invalid_syntax"][Server_language] + " " + See_help
+			await Gears.Send(Targets, Output)
+			return
 		Total = float(DB_manager.Reactions_get_total(Reactions_table, Emoji))
 		if Total == 0:
 			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
