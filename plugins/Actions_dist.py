@@ -2,8 +2,6 @@
 
 import discord
 
-from Config_manager import Config, L10n
-
 def Is_moderator(Member):
 	return isinstance(Member, discord.Member) and (
 			Member.guild_permissions.administrator
@@ -99,7 +97,8 @@ class Schedule_meeting_view(discord.ui.View):
 			return
 		await Interaction.response.send_modal(Schedule_meeting_modal())
 
-async def Schedule_meeting(Infos_server, Chan):
+async def Schedule_meeting(Infos_server, Targets):
+	Chan = Targets["Discord_chan"]
 	Embed = discord.Embed(
 		title="Support meeting",
 		description=(

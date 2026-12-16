@@ -8,8 +8,8 @@ DM_User_left:
   English: "{Display_name} ({Username}) has left the server."
   French: "{Display_name} ({Username}) a quitté le serveur."
 DM_Error_too_many_messages:
-  English: "Error: What you sent would result in too much to relay on IRC in a short time. So nothing was forwarded."
-  French: "Erreur : Ce que vous avez envoyé résulterait trop de messages à relayer sur IRC sur une courte durée. Donc rien n'a été transmis."
+  English: "Error: What you sent would result in too much to relay on IRC in a short time. So nothing was forwarded, except this error message."
+  French: "Erreur : Ce que vous avez envoyé résulterait en trop de messages à relayer sur IRC sur une courte durée. Donc rien n'a été transmis, à l’exception de ce message d’erreur."
 
 # Commands_manager
 CM_Error_command_is_public:
@@ -450,12 +450,12 @@ RC_Clear_all:
   French: "Un modérateur a enlevé toutes les réactions qui avaient été ajoutées à [ce message]({Message_link})"
 
 # Reaction counting for 👍
-RC_👍_Only_one:
-  English: "a"
-  French: "un"
-RC_👍_Addition:
-  English: "{Display_name} gave {Number} 👍 in relation to [this message]({Message_link})"
-  French: "{Display_name} a donné {Number} 👍 en lien avec [ce message]({Message_link})"
+RC_👍_Addition_reaction:
+  English: "{Display_name} gave a 👍 on [this message]({Message_link})"
+  French: "{Display_name} a donné un 👍 sur [ce message]({Message_link})"
+RC_👍_Addition_message:
+  English: "{Display_name} gave {Number} 👍 in [this message]({Message_link})"
+  French: "{Display_name} a donné {Number} 👍 dans [ce message]({Message_link})"
 RC_👍_Error_only_count_moderators:
   English: "{Display_name} put a 👍 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis un 👍 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -470,12 +470,12 @@ RC_👍_Deletion_message:
   French: "Quelqu’un a enlevé {Number} 👍 en supprimant un message"
 
 # Reaction counting for 🎉
-RC_🎉_Only_one:
-  English: "some"
-  French: "des"
-RC_🎉_Addition:
-  English: "{Display_name} threw {Number} 🎉 in relation to [this message]({Message_link})!"
-  French: "{Display_name} a jeté {Number} 🎉 en lien avec [ce message]({Message_link}) !"
+RC_🎉_Addition_reaction:
+  English: "{Display_name} threw some 🎉 on [this message]({Message_link})"
+  French: "{Display_name} a jeté des 🎉 sur [ce message]({Message_link})"
+RC_🎉_Addition_message:
+  English: "{Display_name} threw {Number} 🎉 in [this message]({Message_link})"
+  French: "{Display_name} a jeté {Number} 🎉 dans [ce message]({Message_link})"
 RC_🎉_Error_only_count_moderators:
   English: "{Display_name} put 🎉 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis des 🎉 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -490,12 +490,12 @@ RC_🎉_Deletion_message:
   French: "La fête est finie ! Quelqu’un a enlevé {Number} 🎉 en supprimant un message"
 
 # Reaction counting for 🛟
-RC_🛟_Only_one:
-  English: "a"
-  French: "une"
-RC_🛟_Addition:
-  English: "{Display_name} threw {Number} 🛟 in relation to [this message]({Message_link})"
-  French: "{Display_name} a lancé {Number} 🛟 en lien avec [ce message]({Message_link})"
+RC_🛟_Addition_reaction:
+  English: "{Display_name} threw a 🛟 on [this message]({Message_link})"
+  French: "{Display_name} a lancé une 🛟 sur [ce message]({Message_link})"
+RC_🛟_Addition_message:
+  English: "{Display_name} threw {Number} 🛟 in [this message]({Message_link})"
+  French: "{Display_name} a lancé {Number} 🛟 dans [ce message]({Message_link})"
 RC_🛟_Error_only_count_moderators:
   English: "{Display_name} put a 🛟 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis une 🛟 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -510,12 +510,12 @@ RC_🛟_Deletion_message:
   French: "On vous laisse couler ? Quelqu’un a enlevé {Number} 🛟 en supprimant un message"
 
 # Reaction counting for 🛑
-RC_🛑_Only_one:
-  English: "a"
-  French: "un"
-RC_🛑_Addition:
-  English: "{Display_name} placed {Number} 🛑 in relation to [this message]({Message_link})"
-  French: "{Display_name} a posé {Number} 🛑 en lien avec [ce message]({Message_link})"
+RC_🛑_Addition_reaction:
+  English: "{Display_name} placed a 🛑 on [this message]({Message_link})"
+  French: "{Display_name} a posé un 🛑 sur [ce message]({Message_link})"
+RC_🛑_Addition_message:
+  English: "{Display_name} placed {Number} 🛑 on [this message]({Message_link})"
+  French: "{Display_name} a posé {Number} 🛑 dans [ce message]({Message_link})"
 RC_🛑_Error_only_count_moderators:
   English: "{Display_name} put a 🛑 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis un 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."

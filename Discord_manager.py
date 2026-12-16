@@ -159,8 +159,8 @@ async def on_guild_channel_delete(Chan):
 
 @bot.event
 async def on_member_join(Member):
-	await Send_log(
-			Member.guild.id, "DM_User_join", None,
+	await Send_L10n_log(
+			Member.guild.id, "DM_User_join",
 			Display_name=Member.display_name, Username=Member.name
 	)
 
@@ -168,8 +168,8 @@ async def on_member_join(Member):
 # the moderators. Therefore on_member_remove() includes cases where members are kicked or banned.
 @bot.event
 async def on_member_remove(Member):
-	await Send_log(
-			Member.guild.id, "DM_User_left", None,
+	await Send_L10n_log(
+			Member.guild.id, "DM_User_left",
 			Display_name=Member.display_name, Username=Member.name
 	)
 
@@ -325,12 +325,10 @@ async def Rate_limiter_for_IRC(Buffer_key, Bridge, Author, Author_name):
 			if IRC_instance:
 				await IRC_instance.Relay_Discord_message(Bridge["IRC_chan"], Author_name, Message)
 	else:
-		Chan = bot.get_channel(Bridge["Discord_ID"])
-		if not Chan:
-			Chan = await bot.fetch_channel(Bridge["Discord_ID"])
+		Targets = await Gears.Get_target_chans(Bridge["Discord_ID"])
 		Language = Gears.Determine_language(Author_name)
 		Output = f"{Author.mention} " + L10n["DM_Error_too_many_messages"][Language]
-		await Chan.send(Output)
+		await Gears.Send(Targets, Output)
 
 	# Cleanup buffer once decision is made
 	Users_buffers.pop(Buffer_key, None)
@@ -390,7 +388,7 @@ async def on_message(Message):
 			if Emoji in Message.content:
 				await Addition_of_reactions(
 						Infos_server, Chan_ID, Message.id,
-						Author, "Addition_inside_message", Emoji, Message.content.count(Emoji)
+						Author, "Addition_message", Emoji, Message.content.count(Emoji)
 				)
 
 	# Commands must begin with a letter, don’t react to “!!!” or “!?”
@@ -697,35 +695,27 @@ async def on_raw_message_delete(Payload):
 		DB_manager.Reactions_clear(Reactions_table, Chan_ID, Message_ID)
 		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 		for Emoji, Number in Reactions:
-			await Send_log(Server_ID, f"RC_{Emoji}_Deletion_message", Emoji, Number=Number)
+			await Send_L10n_log(Server_ID, f"RC_{Emoji}_Deletion_message", Number=Number)
 
 ###############################################################################
 # Logging chan
 ###############################################################################
 
-async def Send_log(Discord_server_ID, Translation_key, Emoji_key, **Format_args):
-	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Discord_server_ID)
-	if not Infos_server:
-		return
-	Server_language = Infos_server["Default_language"]
+async def Send_log(Infos_server, Message):
 	Log_chan_ID = Infos_server.get("Log_chan_ID")
 	if not Log_chan_ID:
 		return
-	Log_chan = bot.get_channel(Log_chan_ID)
-	if not Log_chan:
-		try:
-			Log_chan = await bot.fetch_channel(Log_chan_ID)
-		except (discord.NotFound, discord.Forbidden):
-			print(
-					"[Discord_m] Error: Can’t access log chan "
-					f"{Log_chan_ID} for server {Infos_server['Name']}."
-			)
-			return
-	if Emoji_key and Format_args.get("Number") == 1:
-		Format_args["Number"] = L10n[f"RC_{Emoji_key}_Only_one"][Server_language]
-	Message = L10n[Translation_key][Server_language]
-	Message = Message.format(**Format_args)
-	await Log_chan.send(Message)
+	Targets = await Gears.Get_target_chans(Log_chan_ID)
+	await Gears.Send(Targets, Message)
+
+async def Send_L10n_log(Discord_server_ID, Translation_key, **Format_args):
+	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Discord_server_ID)
+	Server_language = Infos_server["Default_language"]
+	if not Infos_server:
+		return
+	Output = L10n[Translation_key][Server_language]
+	Output = Output.format(**Format_args)
+	await Send_log(Infos_server, Output)
 
 ###############################################################################
 # Reactions
@@ -740,16 +730,13 @@ def Get_Reactions_table_from_Infos_server(Infos_server):
 
 async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Source, Emoji, Number=1):
 	Server_ID = Infos_server["Discord_ID"]
+	Server_language = Infos_server["Default_language"]
+	Targets = await Gears.Get_target_chans(Chan_ID)
 	Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
-	if Source == "Addition_by_reaction":
+	if Source == "Addition_reaction":
 		Send_error_message = True
-	if Source == "Addition_inside_message":
+	if Source == "Addition_message":
 		Send_error_message = False
-	if Send_error_message:
-		Chan = bot.get_channel(Chan_ID)
-		if not Chan:
-			Chan = await bot.fetch_channel(Chan_ID)
-		Server_language = Infos_server["Default_language"]
 	Only_count_modos = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_moderators"]
 	Author_is_modo = isinstance(Author, discord.Member) and \
 			(Author.guild_permissions.administrator or Author.guild_permissions.manage_messages)
@@ -758,7 +745,7 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Sourc
 			Output = L10n[f"RC_{Emoji}_Error_only_count_moderators"][Server_language].format(
 					Display_name=Author.display_name, Message_link=Message_link
 			)
-			await Chan.send(Output)
+			await Gears.Send(Targets, Output)
 		return
 	Only_count_owner = Infos_server["Reactions_counting"]["Emojis"][Emoji]["Only_owner"]
 	Author_is_owner = isinstance(Author, discord.Member) and \
@@ -769,19 +756,19 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Sourc
 			Output = L10n[f"RC_{Emoji}_Error_only_count_owner"][Server_language].format(
 					Display_name=Author.display_name, Message_link=Message_link
 			)
-			await Chan.send(Output)
+			await Gears.Send(Targets, Output)
 		return
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
 	DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, Number)
-	await Send_log(
-			Server_ID, f"RC_{Emoji}_Addition", Emoji,
+	await Send_L10n_log(
+			Server_ID, f"RC_{Emoji}_{Source}",
 			Display_name=Author.display_name, Number=Number, Message_link=Message_link
 	)
 	Action = Infos_server["Reactions_counting"]["Emojis"][Emoji].get("Action")
 	if Action:
 		Plugin = Gears.Plugins[Action["Plugin"]]
 		Function = getattr(Plugin, Action["Name"])
-		await Function(Infos_server, Chan)
+		await Function(Infos_server, Targets)
 
 @bot.event
 async def on_raw_reaction_add(Payload):
@@ -793,7 +780,7 @@ async def on_raw_reaction_add(Payload):
 		if Emoji in Infos_server["Reactions_counting"]["Emojis"]:
 			await Addition_of_reactions(
 					Infos_server, Payload.channel_id, Payload.message_id,
-					Payload.member, "Addition_by_reaction", Emoji
+					Payload.member, "Addition_reaction", Emoji
 			)
 
 @bot.event
@@ -810,8 +797,8 @@ async def on_raw_reaction_remove(Payload):
 				Reactions_table, Chan_ID, Message_ID, Emoji
 		)
 		if Reaction_is_present:
-			await Send_log(
-					Server_ID, f"RC_{Emoji}_Deletion_reaction", Emoji, Message_link=Message_link
+			await Send_L10n_log(
+					Server_ID, f"RC_{Emoji}_Deletion_reaction", Message_link=Message_link
 		)
 
 @bot.event
@@ -825,7 +812,7 @@ async def on_raw_reaction_clear_emoji(Payload):
 		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 		Emoji = str(Payload.emoji)
 		DB_manager.Reactions_clear(Reactions_table, Chan_ID, Message_ID, Emoji)
-		await Send_log(Server_ID, f"RC_Clear_one", None, Emoji=Emoji, Message_link=Message_link)
+		await Send_L10n_log(Server_ID, f"RC_Clear_one", Emoji=Emoji, Message_link=Message_link)
 
 @bot.event
 async def on_raw_reaction_clear(Payload):
@@ -837,7 +824,7 @@ async def on_raw_reaction_clear(Payload):
 		Message_ID = Payload.message_id
 		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 		DB_manager.Reactions_clear(Reactions_table, Chan_ID, Message_ID)
-		await Send_log(Server_ID, f"RC_Clear_all", None, Message_link=Message_link)
+		await Send_L10n_log(Server_ID, f"RC_Clear_all", Message_link=Message_link)
 
 ###############################################################################
 # Files
