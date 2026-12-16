@@ -27,6 +27,12 @@ mysqlclient:
   # Guarantee UTC regardless of local configuration
   init_command:              "SET time_zone = '+00:00'"
 
+# Delete this section if you don’t use plugins
+Plugins:
+  # Plugins will be loaded from the plugins/ subdirectory of the bot directory
+  - File:                    "Plugin1.py"
+  - File:                    "Plugin2.py"
+
 Mail:
   Server:                    ""
   Bot_address:               ""
@@ -69,8 +75,9 @@ Discord_servers:
         "🛟":
           Command_name:      "rescue"
           Action:
-            Name:            "schedule_meeting"
-            File:            "Actions.py"
+            Name:            "Schedule_meeting"
+            # Plugins will be loaded from the plugins/ subdirectory of the bot directory
+            Plugin:          "Actions.py"
           Only_moderators:   True
         "🛑":
           Command_name:      "stop"

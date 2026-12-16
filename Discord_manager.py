@@ -738,12 +738,12 @@ def Get_Reactions_table_from_Infos_server(Infos_server):
 		Table = Reactions_counting["Table"]
 	return Table
 
-async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Action, Emoji, Number=1):
+async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Source, Emoji, Number=1):
 	Server_ID = Infos_server["Discord_ID"]
 	Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
-	if Action == "Addition_by_reaction":
+	if Source == "Addition_by_reaction":
 		Send_error_message = True
-	if Action == "Addition_inside_message":
+	if Source == "Addition_inside_message":
 		Send_error_message = False
 	if Send_error_message:
 		Chan = bot.get_channel(Chan_ID)
@@ -777,6 +777,11 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Actio
 			Server_ID, f"RC_{Emoji}_Addition", Emoji,
 			Display_name=Author.display_name, Number=Number, Message_link=Message_link
 	)
+	Action = Infos_server["Reactions_counting"]["Emojis"][Emoji].get("Action")
+	if Action:
+		Plugin = Gears.Plugins[Action["Plugin"]]
+		Function = getattr(Plugin, Action["Name"])
+		await Function(Infos_server, Chan)
 
 @bot.event
 async def on_raw_reaction_add(Payload):

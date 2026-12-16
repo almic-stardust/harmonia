@@ -33,6 +33,10 @@ Manages history-related operations.
 IRC\_manager.py  
 Functions specific to IRC, using pydle.
 
+plugins/  
+A place to put additional code, such as new features or action handlers, without having to update
+and reintegrate your code when a new version of the bot is released.
+
 # Installation
 
 I’m using the bot on Debian 13 (trixie).

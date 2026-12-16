@@ -2,15 +2,17 @@
 
 import discord
 from discord.ext import tasks
-import datetime
-from zoneinfo import ZoneInfo
+import importlib
 import asyncio
+from zoneinfo import ZoneInfo
+import datetime
 import os
 import re
 
 from Config_manager import Config
 import Discord_manager
 
+Plugins = {}
 Shutdown_in_progress = asyncio.Event()
 Startup_failed = asyncio.Event()
 IRC_enabled = Config["Enabled_sections"]["IRC"]
@@ -163,6 +165,57 @@ async def Stop_bot():
 	# Finally, disconnect from Discord
 	await Discord_manager.Shutdown_Discord()
 	print("Shutdown complete.")
+
+###############################################################################
+# Plugins
+###############################################################################
+
+def Load_plugins():
+
+	if not Config["Enabled_sections"]["Plugins"]:
+		return
+	Bot_directory = os.path.dirname(os.path.abspath(__file__))
+
+	for Plugin in Config["Plugins"]:
+		Plugin_path = os.path.join(Bot_directory, "plugins", Plugin)
+		if not os.path.isfile(Plugin_path):
+			print(f"[Config] Error: plugin “{Plugin}” not found.")
+			Startup_failed.set()
+			return
+		try:
+			Plugin_name = os.path.splitext(Plugin)[0]
+			Plugins[Plugin] = importlib.import_module(f"plugins.{Plugin_name}")
+		except Exception as Error:
+			print(f"[Config] Error: Failed to load '{Plugin}': {Error}")
+			Startup_failed.set()
+			return
+
+	for Discord_server in Config["Discord_servers"]:
+		Reactions_counting = Discord_server.get("Reactions_counting")
+		if not Reactions_counting or not Reactions_counting["Enable"]:
+			continue
+		for Infos_emoji in Reactions_counting["Emojis"].values():
+			Action = Infos_emoji.get("Action")
+			if not Action:
+				continue
+			Plugin = Action["Plugin"]
+			# Ensure that duplicates are avoided, because unlike plugins loaded at a global level,
+			# where duplicates are prohibited, multiple actions can be linked to the same plugin, or
+			# to a plugin that has already been loaded at the global level
+			if Plugin in Plugins:
+				continue
+			Plugin_path = os.path.join(Bot_directory, "plugins", Plugin)
+			if not os.path.isfile(Plugin_path):
+				print(f"[Config] Error: plugin “{Plugin}” not found.")
+				Startup_failed.set()
+				return
+			try:
+				Plugin_name = os.path.splitext(Plugin)[0]
+				Plugins[Plugin] = importlib.import_module(f"plugins.{Plugin_name}")
+			except Exception as Error:
+				print(f"[Config] Error: Failed to load '{Plugin}': {Error}")
+				Startup_failed.set()
+				return
 
 ###############################################################################
 # Events

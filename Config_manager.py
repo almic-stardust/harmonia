@@ -106,6 +106,44 @@ if Localization["Default_language"] not in Available_languages:
 	sys.exit(1)
 
 ###############################################################################
+# Plugins
+###############################################################################
+
+Config["Enabled_sections"]["Plugins"] = False
+if "Plugins" in Config:
+	Plugins = Config["Plugins"]
+	if not isinstance(Plugins, list) or not Plugins:
+		print("[Config] Error: “Plugins” must be a non-empty YAML list.")
+		sys.exit(1)
+	Plugin_files_already_processed = set()
+	for Index, Plugin in enumerate(Plugins):
+		if not isinstance(Plugin, dict):
+			print(f"[Config] Error: Entry {Index+1} of “Plugins” must be a YAML mapping.")
+			sys.exit(1)
+		Unknown_keys = set(Plugin) - {"File"}
+		if Unknown_keys:
+			print(f"[Config] Error: Unknown keys in “Plugins” entry {Index+1}: {Unknown_keys}.")
+			sys.exit(1)
+		if "File" not in Plugin or not isinstance(Plugin["File"], str) or not Plugin["File"].strip():
+			print(f"[Config] Error: “File” is missing or invalid in “Plugins” entry {Index+1}. It must be a non-empty string.")
+			sys.exit(1)
+		Plugin_file = Plugin["File"]
+		Plugin_path = Path(Plugin_file)
+		if Plugin_path.is_absolute() or ".." in Plugin_path.parts:
+			print(f"[Config] Error: “{Plugin_file}” in “Plugins” entry {Index+1} must be a relative Python file path without directory traversal.")
+			sys.exit(1)
+		if Plugin_path.suffix != ".py":
+			print(f"[Config] Error: “{Plugin_file}” in “Plugins” entry {Index+1} must be a Python file.")
+			sys.exit(1)
+		if Plugin_file in Plugin_files_already_processed:
+			print(f"[Config] Error: Duplicate plugin file “{Plugin_file}” in “Plugins”.")
+			sys.exit(1)
+		Plugin_files_already_processed.add(Plugin_file)
+	# Flatten Config["Plugins"] into a list of strings
+	Config["Plugins"] = [Plugin["File"] for Plugin in Plugins]
+	Config["Enabled_sections"]["Plugins"] = True
+
+###############################################################################
 # General: optional sections
 ###############################################################################
 
@@ -192,11 +230,11 @@ def Validate_emojis_parameters(Emojis, Server_name):
 			if not isinstance(Action, dict):
 				print(f"[Config] Error: “Action” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” must be a YAML mapping.")
 				sys.exit(1)
-			Unknown_action_keys = set(Action) - {"Name", "File"}
-			if Unknown_action_keys:
-				print(f"[Config] Error: Unknown keys in “Action” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis”: {Unknown_action_keys}.")
+			Unknown_keys = set(Action) - {"Name", "Plugin"}
+			if Unknown_keys:
+				print(f"[Config] Error: Unknown keys in “Action” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis”: {Unknown_keys}.")
 				sys.exit(1)
-			for Key in ("Name", "File"):
+			for Key in ("Name", "Plugin"):
 				if Key not in Action or not isinstance(Action[Key], str) or not Action[Key].strip():
 					print(f"[Config] Error: “Action.{Key}” for emoji “{Emoji}” in “{Server_name}.Reactions_counting.Emojis” is missing or invalid (must be a non-empty string).")
 					sys.exit(1)

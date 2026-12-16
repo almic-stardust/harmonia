@@ -2,6 +2,8 @@ Config.yaml
 Localization.yaml
 /__pycache__/
 
+/plugins/Actions.py
+
 /display_history/static/index.html
 /display_history/static/favicon.ico
 /display_history/Config_manager.py
