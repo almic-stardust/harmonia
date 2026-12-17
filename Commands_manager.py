@@ -1940,7 +1940,9 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 		if Total == 0:
 			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
 		else:
-			Starting_date = Context.guild.created_at.date()
+			Starting_date = Infos_server["Reactions_counting"]["Starting_date"]
+			if not Starting_date:
+				Starting_date = Context.guild.created_at.date()
 			Number_days = (datetime.date.today() - Starting_date).days
 			Number_weeks = Number_days / 7
 			Number_months = Number_days / 30

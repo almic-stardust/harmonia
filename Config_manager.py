@@ -3,8 +3,9 @@
 import sys
 import yaml
 from pathlib import Path
-import re
+from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+import re
 
 # Load the configuration file
 Config_file = "Config.yaml"
@@ -374,6 +375,16 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 			if not isinstance(Reactions["Table"], str) or not Reactions["Table"].isidentifier():
 				print(f"[Config] Error: “{Name}.Reactions_counting.Table” must be a valid SQL table identifier.")
 				sys.exit(1)
+			Starting_date = Reactions.get("Starting_date")
+			if Starting_date in (None, ""):
+				Reactions["Starting_date"] = None
+			else:
+				try:
+					Starting_date = datetime.strptime(Starting_date, "%Y-%m-%d").date()
+				except (TypeError, ValueError):
+					print(f"[Config] Error: “{Name}.Reactions_counting.Starting_date” must be a valid date in YYYY-MM-DD format.")
+					sys.exit(1)
+				Reactions["Starting_date"] = Starting_date
 			if not isinstance(Reactions["Emojis"], dict) or not Reactions["Emojis"]:
 				print(f"[Config] Error: “{Name}.Reactions_counting.Emojis” must be a non-empty YAML mapping.")
 				sys.exit(1)

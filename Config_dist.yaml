@@ -64,6 +64,9 @@ Discord_servers:
     Reactions_counting:
       Enable:                True
       Table:                 "bot_server1_reactions"
+      # An optional date from which reactions are to be counted, for example in the case of an
+      # association, the date of the most recent general meeting
+      Starting_date:         "YYYY-MM-JJ"
       Emojis:
         # Command_name, Only_moderators and Only_owner are optional parameters, but an emoji must
         # always be followed by a colon (:), even if it has no parameters. Whenever a Command_name
