@@ -766,7 +766,7 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Sourc
 	)
 	Action = Infos_server["Reactions_counting"]["Emojis"][Emoji].get("Action")
 	if Action:
-		Plugin = Gears.Plugins[Action["Plugin"]]
+		Plugin = Gears.Loaded_plugins[Action["Plugin"]]
 		Function = getattr(Plugin, Action["Name"])
 		await Function(Infos_server, Targets)
 

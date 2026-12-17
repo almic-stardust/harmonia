@@ -27,6 +27,13 @@ mysqlclient:
   # Guarantee UTC regardless of local configuration
   init_command:              "SET time_zone = '+00:00'"
 
+Localization:
+  File:                      "/path/to/File.yaml"
+  Default_language:          "English"
+  Available_languages:
+    - English
+    - French
+
 # Delete this section if you don’t use plugins
 Plugins:
   # Plugins will be loaded from the plugins/ subdirectory of the bot directory
@@ -36,13 +43,6 @@ Plugins:
 Mail:
   Server:                    ""
   Bot_address:               ""
-
-Localization:
-  File:                      "/path/to/File.yaml"
-  Default_language:          "English"
-  Available_languages:
-    - English
-    - French
 
 Discord_servers:
   - Name:                    "server1"

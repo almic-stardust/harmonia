@@ -12,7 +12,7 @@ import re
 from Config_manager import Config
 import Discord_manager
 
-Plugins = {}
+Loaded_plugins = {}
 Shutdown_in_progress = asyncio.Event()
 Startup_failed = asyncio.Event()
 IRC_enabled = Config["Enabled_sections"]["IRC"]
@@ -175,21 +175,10 @@ def Load_plugins():
 	if not Config["Enabled_sections"]["Plugins"]:
 		return
 	Bot_directory = os.path.dirname(os.path.abspath(__file__))
+	# Plugins from global level
+	Plugins_to_load = Config.get("Plugins", []).copy()
 
-	for Plugin in Config["Plugins"]:
-		Plugin_path = os.path.join(Bot_directory, "plugins", Plugin)
-		if not os.path.isfile(Plugin_path):
-			print(f"[Config] Error: plugin “{Plugin}” not found.")
-			Startup_failed.set()
-			return
-		try:
-			Plugin_name = os.path.splitext(Plugin)[0]
-			Plugins[Plugin] = importlib.import_module(f"plugins.{Plugin_name}")
-		except Exception as Error:
-			print(f"[Config] Error: Failed to load '{Plugin}': {Error}")
-			Startup_failed.set()
-			return
-
+	# Plugins from actions handlers
 	for Discord_server in Config["Discord_servers"]:
 		Reactions_counting = Discord_server.get("Reactions_counting")
 		if not Reactions_counting or not Reactions_counting["Enable"]:
@@ -202,20 +191,24 @@ def Load_plugins():
 			# Ensure that duplicates are avoided, because unlike plugins loaded at a global level,
 			# where duplicates are prohibited, multiple actions can be linked to the same plugin, or
 			# to a plugin that has already been loaded at the global level
-			if Plugin in Plugins:
-				continue
-			Plugin_path = os.path.join(Bot_directory, "plugins", Plugin)
-			if not os.path.isfile(Plugin_path):
-				print(f"[Config] Error: plugin “{Plugin}” not found.")
-				Startup_failed.set()
-				return
-			try:
-				Plugin_name = os.path.splitext(Plugin)[0]
-				Plugins[Plugin] = importlib.import_module(f"plugins.{Plugin_name}")
-			except Exception as Error:
-				print(f"[Config] Error: Failed to load '{Plugin}': {Error}")
-				Startup_failed.set()
-				return
+			if Plugin not in Plugins_to_load:
+				Plugins_to_load.append(Plugin)
+
+	# Import the plugins
+	for Plugin in Plugins_to_load:
+		Plugin_path = os.path.join(Bot_directory, "plugins", Plugin)
+		if not os.path.isfile(Plugin_path):
+			print(f"[Config] Error: plugin “{Plugin}” not found.")
+			Startup_failed.set()
+			return
+		try:
+			Plugin_name = os.path.splitext(Plugin)[0]
+			Loaded_plugins[Plugin] = importlib.import_module(f"plugins.{Plugin_name}")
+		except Exception as Error:
+			print(f"[Config] Error: Failed to load '{Plugin}': {Error}")
+			Startup_failed.set()
+			return
+	print(f"[Plugins] Loaded plugins: {list(Loaded_plugins.keys())}")
 
 ###############################################################################
 # Events

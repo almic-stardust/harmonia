@@ -378,6 +378,10 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 				print(f"[Config] Error: “{Name}.Reactions_counting.Emojis” must be a non-empty YAML mapping.")
 				sys.exit(1)
 			Reactions["Emojis"] = Validate_emojis_parameters(Reactions["Emojis"], Name)
+			# When at least one plugin is enabled by an action handler
+			if any(Infos_emoji["Action"] for Infos_emoji in Reactions["Emojis"].values()):
+				# For the activation condition in Gears.Load_plugins()
+				Config["Enabled_sections"]["Plugins"] = True
 
 ###############################################################################
 # IRC
