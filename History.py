@@ -15,7 +15,7 @@ from Config_manager import Config
 import Gears
 import DB_manager
 
-Local_TZ = ZoneInfo(Config["Local_timezone"])
+Local_TZ = Config["Local_timezone"]
 # Times stored in the DB are in UTC
 UTC = datetime.timezone.utc
 Users_enabled = Config["Enabled_sections"]["Users"]

@@ -145,13 +145,46 @@ if "Plugins" in Config:
 	Config["Enabled_sections"]["Plugins"] = True
 
 ###############################################################################
-# General: optional sections
+# Timezone & time format
 ###############################################################################
 
-if "Local_timezone" not in Config:
+def Validate_timezone(Scope, Timezone):
+	if Scope == "Local":
+		Name = "Local_timezone "
+	else:
+		Name = f"{Scope}.Timezone"
+	try:
+		return ZoneInfo(Timezone)
+	except (TypeError, ValueError, ZoneInfoNotFoundError):
+		print(f"[Config] Error: “{Name}” must be a valid timezone.")
+		sys.exit(1)
+
+def Validate_timeformat(Scope, Timeformat):
+	if Scope == "Local":
+		Name = "Local_timeformat "
+	else:
+		Name = f"{Scope}.Timeformat"
+	if isinstance(Timeformat, str) and Timeformat:
+		return Timeformat
+	else:
+		print(f"[Config] Error: “{Name}” must be a non-empty string.")
+		sys.exit(1)
+
+Local_timezone = Config.get("Local_timezone")
+if Local_timezone in (None, ""):
 	Config["Local_timezone"] = "UTC"
-if "Local_timeformat" not in Config:
+else:
+	Config["Local_timezone"] = Validate_timezone("Local", Local_timezone)
+
+Local_timeformat = Config.get("Local_timeformat")
+if Local_timeformat in (None, ""):
 	Config["Local_timeformat"] = "%d/%m %H:%M"
+else:
+	Config["Local_timeformat"] = Validate_timeformat("Local", Local_timeformat)
+
+###############################################################################
+# General: optional sections
+###############################################################################
 
 Optional = {
 	"Mail": (
@@ -298,44 +331,34 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 	Server_IDs_already_processed.add(Server_ID)
 
 	# Optional: default language for this Discord server
-	if Server.get("Default_language") in (None, ""):
+	Default_language = Server.get("Default_language")
+	if Default_language in (None, ""):
 		Server["Default_language"] = Config["Localization"]["Default_language"]
-	else:
-		if Server["Default_language"] not in Config["Localization"]["Available_languages"]:
-			print(f"[Config] Error: “{Name}.Default_language” must be one of the languages listed in “Localization.Available_languages”.")
-			sys.exit(1)
+	elif Default_language not in Config["Localization"]["Available_languages"]:
+		print(f"[Config] Error: “{Name}.Default_language” must be one of the languages listed in “Localization.Available_languages”.")
+		sys.exit(1)
 
-	# Optional: timezone
-	if Server.get("Timezone") in (None, ""):
+	# Optional: timezone and time format
+	Timezone = Server.get("Timezone")
+	if Timezone in (None, ""):
 		Server["Timezone"] = Config["Local_timezone"]
 	else:
-		Timezone = Server["Timezone"]
-		if not isinstance(Timezone, str) or not Timezone:
-			print(f"[Config] Error: “{Name}.Timezone” must be a valid timezone.")
-			sys.exit(1)
-		try:
-			ZoneInfo(Timezone)
-		except (ZoneInfoNotFoundError, ValueError):
-			print(f"[Config] Error: “{Name}.Timezone” must be a valid timezone.")
-			sys.exit(1)
-
-	# Optional: time format
-	if Server.get("Timeformat") in (None, ""):
+		Server["Timezone"] = Validate_timezone(Name, Timezone)
+	Timeformat = Server.get("Timeformat")
+	if Timeformat in (None, ""):
 		Server["Timeformat"] = Config["Local_timeformat"]
 	else:
-		Timeformat = Server["Timeformat"]
-		if not isinstance(Timeformat, str) or not Timeformat:
-			print(f"[Config] Error: “{Name}.Timeformat” must be a non-empty string.")
-			sys.exit(1)
+		Server["Timeformat"] = Validate_timeformat(Name, Timeformat)
 
 	# Optional: logging chan
-	if Server.get("Log_chan_ID") not in (None, ""):
+	Log_chan_ID = Server.get("Log_chan_ID")
+	if Log_chan_ID not in (None, ""):
 		try:
-			Server["Log_chan_ID"] = int(Server["Log_chan_ID"])
+			Server["Log_chan_ID"] = int(Log_chan_ID)
 		except (TypeError, ValueError):
 			print(f"[Config] Error: “{Name}.Log_chan_ID” must be a valid Discord chan ID.")
 			sys.exit(1)
-		if Server["Log_chan_ID"] <= 0:
+		if Log_chan_ID <= 0:
 			print(f"[Config] Error: “{Name}.Log_chan_ID” must be a valid Discord chan ID.")
 			sys.exit(1)
 

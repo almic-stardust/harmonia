@@ -19,7 +19,7 @@ IRC_enabled = Config["Enabled_sections"]["IRC"]
 if IRC_enabled:
 	import IRC_manager
 	IRC_task = None
-Local_TZ = ZoneInfo(Config["Local_timezone"])
+Local_TZ = Config["Local_timezone"]
 List_of_servers = {}
 for Server in Config["Discord_servers"]:
 	ID = int(Server["Discord_ID"])

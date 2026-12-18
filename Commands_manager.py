@@ -19,7 +19,7 @@ Request_shutdown = asyncio.Event()
 IRC_enabled = Config["Enabled_sections"]["IRC"]
 if IRC_enabled:
 	import IRC_manager
-Local_TZ = ZoneInfo(Config["Local_timezone"])
+Local_TZ = Config["Local_timezone"]
 # Times stored in the DB are in UTC
 UTC = datetime.timezone.utc
 Users_enabled = Config["Enabled_sections"]["Users"]
@@ -1918,7 +1918,7 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 				Date, Chan_ID, Message_ID, Number = Reaction
 				Local_TF = Config["Local_timeformat"]
 				Local_time = Date.astimezone(Local_TZ).strftime(Local_TF)
-				Server_TZ = ZoneInfo(Infos_server["Timezone"])
+				Server_TZ = Infos_server["Timezone"]
 				Server_TF = Infos_server["Timeformat"]
 				Server_time = Date.astimezone(Server_TZ).strftime(Server_TF).lower()
 				Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
