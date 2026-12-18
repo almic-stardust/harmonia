@@ -1913,7 +1913,7 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 		if not Reactions:
 			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
 		else:
-			Output = []
+			List_to_display = []
 			for Reaction in Reactions:
 				Date, Chan_ID, Message_ID, Number = Reaction
 				Local_TF = Config["Local_timeformat"]
@@ -1925,10 +1925,19 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 				Line = f"[{Local_time}]({Message_link}) ({Server_time}) "
 				for Counter in range(Number):
 					Line += f"{Emoji}"
-				Output.append(Line)
-		# Reverse the list, to show the oldest first and the most recent last
-		Output.reverse()
-		Output = "\n".join(Output)
+				List_to_display.append(Line)
+			# Reverse the list, to show the oldest first and the most recent last
+			List_to_display.reverse()
+			List_to_display = "\n".join(List_to_display)
+			if Infos_server["Log_chan_ID"]:
+				Output = L10n[f"CM_DC_List_in_log_chan"][Server_language]
+				from Discord_manager import Send_log
+				await Send_log(Infos_server, List_to_display)
+			else:
+				Output = L10n[f"CM_DC_List_in_DM"][Server_language]
+				await Gears.Send_DM(None, Context, List_to_display)
+		await Gears.Send(Targets, Output)
+		return
 
 	elif Subcommand == "stats":
 
