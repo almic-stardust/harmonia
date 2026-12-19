@@ -72,6 +72,8 @@ async def IRC_dispatcher(Bridge, User, Text):
 	Commands = {
 	#					 Destination (funct or dict)	Arguments?
 			"quit":		(IRC_quit,						False),
+			"q":		(IRC_quit,						False),
+			"exit":		(IRC_quit,						False),
 			"help":		(No_help_for_IRC,				False),
 			"roll":		(IRC_roll,						True),
 			"straws":	(Infos_straws,					True),
@@ -152,7 +154,7 @@ async def Quit_command(Media, User):
 	if User == Config[Media]["Bot_owner"]:
 		Request_shutdown.set()
 
-@bot.command(name="quit")
+@bot.command(name="quit", aliases=["q", "exit"])
 async def Discord_quit(Context):
 	# Owner’s username, not display name
 	await Quit_command("Discord", Context.author.name)
