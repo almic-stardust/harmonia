@@ -462,6 +462,9 @@ RC_👍_Addition_reaction:
 RC_👍_Addition_message:
   English: "{Display_name} gave {Number} 👍 in [this message]({Message_link})"
   French: "{Display_name} a donné {Number} 👍 dans [ce message]({Message_link})"
+RC_👍_Only_one:
+  English: "a"
+  French: "un"
 RC_👍_Error_only_count_moderators:
   English: "{Display_name} put a 👍 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis un 👍 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -482,6 +485,9 @@ RC_🎉_Addition_reaction:
 RC_🎉_Addition_message:
   English: "{Display_name} threw {Number} 🎉 in [this message]({Message_link})"
   French: "{Display_name} a jeté {Number} 🎉 dans [ce message]({Message_link})"
+RC_🎉_Only_one:
+  English: "some"
+  French: "des"
 RC_🎉_Error_only_count_moderators:
   English: "{Display_name} put 🎉 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis des 🎉 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -502,6 +508,9 @@ RC_🛟_Addition_reaction:
 RC_🛟_Addition_message:
   English: "{Display_name} threw {Number} 🛟 in [this message]({Message_link})"
   French: "{Display_name} a lancé {Number} 🛟 dans [ce message]({Message_link})"
+RC_🛟_Only_one:
+  English: "a"
+  French: "une"
 RC_🛟_Error_only_count_moderators:
   English: "{Display_name} put a 🛟 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis une 🛟 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
@@ -522,6 +531,9 @@ RC_🛑_Addition_reaction:
 RC_🛑_Addition_message:
   English: "{Display_name} placed {Number} 🛑 on [this message]({Message_link})"
   French: "{Display_name} a posé {Number} 🛑 dans [ce message]({Message_link})"
+RC_🛑_Only_one:
+  English: "a"
+  French: "un"
 RC_🛑_Error_only_count_moderators:
   English: "{Display_name} put a 🛑 on [this message]({Message_link}), but it's only added in the count when it comes from moderators."
   French: "{Display_name} a mis un 🛑 sur [ce message]({Message_link}), mais ce n'est ajouté au compteur que lorsque ça vient des modérateurs."
