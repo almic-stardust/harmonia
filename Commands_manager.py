@@ -1920,6 +1920,9 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 			List_to_display = []
 			for Reaction in Reactions:
 				Date, Chan_ID, Message_ID, Number = Reaction
+				# Dates retrieved from MySQL are naive, but represent UTC
+				if Date.tzinfo is None:
+					Date = Date.replace(tzinfo=UTC)
 				Local_TF = Config["Local_timeformat"]
 				Local_time = Date.astimezone(Local_TZ).strftime(Local_TF)
 				Server_TZ = Infos_server["Timezone"]

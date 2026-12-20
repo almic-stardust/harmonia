@@ -98,8 +98,7 @@ extraction.
 	);
 
 	CREATE TABLE bot_server1_reactions (
-	    id                          INT AUTO_INCREMENT PRIMARY KEY,
-	    date                        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	    date                        DATETIME NOT NULL,
 	    chan_id                     BIGINT NOT NULL,
 	    message_id                  BIGINT NOT NULL,
 	    emoji                       VARCHAR(100) COLLATE utf8mb4_bin NOT NULL,

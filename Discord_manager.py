@@ -763,7 +763,8 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Sourc
 			await Gears.Send(Targets, Output)
 		return
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
-	DB_manager.Reactions_addition(Reactions_table, Chan_ID, Message_ID, Emoji, Number)
+	Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+	DB_manager.Reactions_addition(Reactions_table, Date, Chan_ID, Message_ID, Emoji, Number)
 	# Instead of 1, display “a” or its localized equivalent
 	if Number == 1:
 		Number = L10n[f"RC_{Emoji}_Only_one"][Server_language]

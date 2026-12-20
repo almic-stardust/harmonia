@@ -49,7 +49,7 @@ def History_update_filename(Table, Old_filename, New_filename):
 		Content_history = json.loads(Content_history)
 		Modified = False
 		for Entry in Content_history:
-			# Local import, to avoid adding a dependency on the Gears modules (and therefore on
+			# Local import, to avoid adding a dependency on the Gears module (and therefore on
 			# Discord_manager and History too) for display_history
 			from Gears import Is_URL
 			if "Attachments" in Content_history[Entry]:
@@ -429,7 +429,7 @@ def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 # Reactions
 ###############################################################################
 
-def Reactions_addition(Table, Chan_ID, Message_ID, Emoji, Count):
+def Reactions_addition(Table, Date, Chan_ID, Message_ID, Emoji, Count):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
@@ -437,10 +437,10 @@ def Reactions_addition(Table, Chan_ID, Message_ID, Emoji, Count):
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
 		Cursor.execute(f"""
 				INSERT INTO {Table}
-				(chan_id, message_id, emoji, count)
-				VALUES (%s, %s, %s, %s)
+				(date, chan_id, message_id, emoji, count)
+				VALUES (%s, %s, %s, %s, %s)
 				ON DUPLICATE KEY UPDATE count = count + VALUES(count)""",
-				(Chan_ID, Message_ID, Emoji, Count)
+				(Date, Chan_ID, Message_ID, Emoji, Count)
 		)
 		Connection.commit()
 	except MySQLdb.Error as Error:
