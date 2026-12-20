@@ -129,14 +129,16 @@ def Create_RC_command(Command_name, Emoji):
 	bot.command(name=Command_name)(RC_command)
 
 def Register_dynamic_commands():
+	Registered_commands = set()
 	for Server in Config["Discord_servers"]:
 		Reactions = Server.get("Reactions_counting", {})
 		if not Reactions.get("Enable"):
 			continue
 		for Emoji, Infos_emoji in Reactions["Emojis"].items():
 			Command_name = Infos_emoji.get("Command_name")
-			if Command_name:
+			if Command_name and Command_name not in Registered_commands:
 				Create_RC_command(Command_name, Emoji)
+				Registered_commands.add(Command_name)
 
 ###############################################################################
 # Misc
