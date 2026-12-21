@@ -79,7 +79,7 @@ bot\_server\_messages table prevents the SQL requests of some functions from req
 extraction.
 
 	CREATE TABLE bot_server1_messages (
-	    creation_date               TIMESTAMP NOT NULL,
+	    creation_date               DATETIME(2) NOT NULL,
 	    chan_id                     BIGINT UNSIGNED NOT NULL,
 	    message_id                  BIGINT UNSIGNED NOT NULL PRIMARY KEY,
 	    reply_to                    BIGINT UNSIGNED NULL,
@@ -88,7 +88,7 @@ extraction.
 	    reactions                   JSON NULL,
 	    relayed                     BOOLEAN NOT NULL DEFAULT FALSE,
 	    expired                     BOOLEAN NOT NULL DEFAULT FALSE,
-	    deletion_date               TIMESTAMP NULL
+	    deletion_date               DATETIME(2) NULL
 	);
 
 	CREATE TABLE bot_server1_chans (

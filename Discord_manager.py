@@ -7,7 +7,6 @@ from discord.ext import tasks
 import traceback
 import time
 import datetime
-from zoneinfo import ZoneInfo
 import asyncio
 import aiohttp
 from urllib.parse import quote
@@ -35,7 +34,7 @@ Users_enabled = Config["Enabled_sections"]["Users"]
 Users_table = None
 if Users_enabled:
 	Users_table = Config["Users"]["Table"]
-# Times stored in the DB are in UTC
+# Times are stored in UTC in the DB
 UTC = datetime.timezone.utc
 HTTP_session = None
 Users_buffers = {}
@@ -230,8 +229,10 @@ async def Delete_expired_IRC_messages_from_Discord():
 				# An expiration period of 0 means no expiration
 				if Expiration_period == 0:
 					continue
-				# Times stored in the DB are in UTC
-				Date_creation = Row["creation_date"].replace(tzinfo=UTC)
+				# Times are stored in UTC in the DB
+				# TODO
+				#Date_creation = Row["creation_date"].replace(tzinfo=UTC)
+				Date_creation = Row["creation_date"]
 				Message_duration = Now - Date_creation
 				if Message_duration > datetime.timedelta(days=Expiration_period):
 					Chan_ID = Row["chan_id"]
@@ -763,7 +764,9 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Sourc
 			await Gears.Send(Targets, Output)
 		return
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
-	Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+	# TODO
+	#Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+	Date = datetime.datetime.now(UTC)
 	DB_manager.Reactions_addition(Reactions_table, Date, Chan_ID, Message_ID, Emoji, Number)
 	# Instead of 1, display “a” or its localized equivalent
 	if Number == 1:

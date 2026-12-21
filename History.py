@@ -3,7 +3,6 @@
 import discord
 from discord.ext import tasks
 import datetime
-from zoneinfo import ZoneInfo
 import asyncio
 import aiohttp
 from urllib.parse import quote
@@ -16,7 +15,7 @@ import Gears
 import DB_manager
 
 Local_TZ = Config["Local_timezone"]
-# Times stored in the DB are in UTC
+# Times are stored in UTC in the DB
 UTC = datetime.timezone.utc
 Users_enabled = Config["Enabled_sections"]["Users"]
 if Users_enabled:
@@ -301,14 +300,8 @@ async def Save_Discord_avatar(Discord_user, Discord_name, Storage_folder, Storag
 ###############################################################################
 
 async def Message_added(Table, Storage_folder, Author_name, Chan_ID, Message, Text, Relayed):
-	# An UTC timestamp, used for the creation_date field, and for the index of the dictionary in the
-	# content_history field.
-	# The creation_date is redundant, but useful for efficient date comparisons in SQL, avoiding
-	# JSON extraction. MariaDB DATETIME doesn’t support timezone offsets, so the time is in UTC
-	# without timezone.
-	# The creation_field cannot be automatically created by MariaDB, because the bot might be
-	# retrieving old messages.
-	Date = Message.created_at.astimezone(UTC).replace(tzinfo=None)
+	# TODO
+	#Date = Message.created_at.astimezone(UTC).replace(tzinfo=None)
 	Replied_message_ID = 0
 	if Message.reference and Message.reference.resolved:
 		Replied_message_ID = Message.reference.resolved.id
@@ -317,7 +310,9 @@ async def Message_added(Table, Storage_folder, Author_name, Chan_ID, Message, Te
 	else:
 		Attachments_filenames = []
 	DB_manager.History_addition(Table,
-			Date,
+			# TODO
+			#Date,
+			Message.created_at,
 			Chan_ID, Message.id, Replied_message_ID,
 			Author_name, Text, Attachments_filenames, Relayed
 	)
@@ -336,8 +331,10 @@ def Message_edited(Table, Storage_folder, Message_ID, Payload):
 			Users = DB_manager.Users_fetch_users(Users_table)
 			Infos_user = Users[User_ID]
 			Keep = Infos_user["History_keep_all"]
-	# Times stored in the DB are in UTC
-	Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+	# Times are stored in UTC in the DB
+	# TODO
+	#Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+	Date = datetime.datetime.now(UTC)
 	Content_history = Infos_message["Content_history"]
 
 	# Find the most recent entry containing text
@@ -404,8 +401,10 @@ def Message_deleted(Table, Storage_folder, Message_ID):
 	# Ignore expired IRC messages that were automatically deleted from Discord
 	if Infos_message["Expired"]:
 		return
-	# Times stored in the DB are in UTC
-	Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+	# Times are stored in UTC in the DB
+	# TODO
+	#Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+	Date = datetime.datetime.now(UTC)
 	Keep = True
 	if Users_enabled:
 		Infos_user = {"Pseudo": Infos_message["User"]}

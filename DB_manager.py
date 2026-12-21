@@ -9,9 +9,6 @@ import datetime
 
 from Config_manager import Config
 
-# Times stored in the DB are in UTC
-UTC = datetime.timezone.utc
-
 def Connect_DB():
 	try:
 		Connection = MySQLdb.connect(**Config["mysqlclient"])
@@ -19,6 +16,48 @@ def Connect_DB():
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
+
+###############################################################################
+# Dates & times
+###############################################################################
+
+# With TIMESTAMP, MariaDB converts values from the connection’s session timezone to UTC when storing
+# them, then converts them back to the session timezone when retrieving them.
+# With DATETIME, MariaDB stores the date and time as supplied, it doesn’t automatically convert
+# timezones. It’s the appropriate choice for timestamps that you manage explicitly as UTC.
+
+# Times are stored in UTC in the DB, to avoid that changing a server’s timezone requires modifying
+# existing records in the DB. Keep the UTC convention consistent throughout to the bot.
+# - When inserting: remove timezone metadata, because DATETIME doesn’t store it.
+#		Date = datetime.datetime.now(UTC).replace(tzinfo=None)
+# - When retrieving: explicitly restore the UTC timezone metadata.
+#		Date = Date.replace(tzinfo=UTC)
+# - When displaying: use .astimezone() to convert to the desired timezone.
+
+UTC = datetime.timezone.utc
+
+# Convert an aware datetime to a naive UTC datetime for a MariaDB DATETIME column
+def From_TZ_to_naive(Date):
+	if Date.tzinfo is None or Date.utcoffset() is None:
+		raise ValueError("Naive datetime objects are rejected, they must have a tzinfo attribute.")
+	Date = Date.astimezone(UTC).replace(tzinfo=None)
+	return Date
+
+# Interpret a MariaDB DATETIME value as UTC and return an aware datetime
+def From_naive_to_UTC_TZ(Date):
+	if Date is None:
+		return None
+	if Date.tzinfo is None or Date.utcoffset() is None:
+		Date = Date.replace(tzinfo=UTC)
+	else:
+		Date = Date.astimezone(UTC)
+	return Date
+
+# Parse an ISO timestamp and normalize it to aware UTC
+def From_ISO_to_UTC_TZ(Date):
+	Date = datetime.datetime.fromisoformat(Date)
+	Date = From_naive_to_UTC_TZ(Date)
+	return Date
 
 ###############################################################################
 # History
@@ -78,7 +117,7 @@ def History_update_filename(Table, Old_filename, New_filename):
 		# could be only partially applied, because one of them raised an exception. Therefore, it’s
 		# preferable to commit every time
 		Connection.commit()
-	except MySQLdb.Error as Error:
+	except mysqldb.error as error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
 	finally:
@@ -101,14 +140,19 @@ def History_addition(Table, Date, Chan_ID, Message_ID, Replied_message_ID, Disco
 		if Result:
 			print("[DB] Warning: this message was already stored in the DB.")
 			return
-		Centiseconds = round(Date.microsecond / 10000)
-		New_entry = Date.isoformat(timespec="seconds") + f".{Centiseconds:02d}"
+		#Centiseconds = round(Date.microsecond / 10000)
+		#New_entry = Date.isoformat(timespec="seconds") + f".{Centiseconds:02d}"
+		Date = From_TZ_to_naive(Date)
+		# Truncate the milliseconds representation to hundredths of a second (HH:MM:SS.xx)
+		New_entry = Date.isoformat(timespec="milliseconds")[:-1]
 		Content_history = {New_entry: {
 				"Text": Text
 		}}
 		if len(Attachments) > 0:
 			Content_history[New_entry]["Attachments"] = Attachments
 		Content_history = json.dumps(Content_history)
+		# The creation_date is redundant, but useful for efficient date comparisons in SQL, avoiding
+		# JSON extraction
 		Cursor.execute(f"""
 				INSERT INTO {Table} (
 					creation_date,
@@ -151,8 +195,11 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 		# The keys are ISO timestamps, so lexicographic order matches chronological order
 		First_entry = min(Content_history)
 		if Keep:
-			Centiseconds = round(Date.microsecond / 10000)
-			Current_entry = Date.isoformat(timespec="seconds") + f".{Centiseconds:02d}"
+			#Centiseconds = round(Date.microsecond / 10000)
+			#Current_entry = Date.isoformat(timespec="seconds") + f".{Centiseconds:02d}"
+			Date = From_TZ_to_naive(Date)
+			# Truncate the milliseconds representation to hundredths of a second (HH:MM:SS.xx)
+			Current_entry = Date.isoformat(timespec="milliseconds")[:-1]
 		else:
 			Current_entry = First_entry
 		Last_text_entry = First_entry
@@ -211,6 +258,7 @@ def History_deletion(Table, Keep, Message_ID, Date, Deleted_attachments):
 		# The keys are ISO timestamps, so lexicographic order matches chronological order
 		Current_entry = max(Content_history)
 		if Keep:
+			Date = From_TZ_to_naive(Date)
 			Query = f"UPDATE {Table} SET deletion_date = %s"
 			Values = [Date]
 			if len(Deleted_attachments) > 0:
@@ -284,8 +332,9 @@ def History_fetch_message(Table, Message_ID):
 					try:
 						Content_history = json.loads(Content_history)
 						Content_history = {
-							datetime.datetime.fromisoformat(Date): Text
-							for Date, Text in Content_history.items()
+								#datetime.datetime.fromisoformat(Date).replace(tzinfo=UTC): Text
+								From_ISO_to_UTC_TZ(Date): Text
+								for Date, Text in Content_history.items()
 						}
 						First_entry = min(Content_history)
 						Attachments = Content_history[First_entry].get("Attachments", [])
@@ -306,7 +355,8 @@ def History_fetch_message(Table, Message_ID):
 				Reactions = {}
 
 			Infos_message = {
-					"Creation_date":		Result["creation_date"],
+					#"Creation_date":		Result["creation_date"],
+					"Creation_date":		From_naive_to_UTC_TZ(Result["creation_date"]),
 					"Chan_ID":				Result["chan_id"],
 					"Message_ID":			Result["message_id"],
 					"Reply_to":				Result["reply_to"] if Result["reply_to"] else None,
@@ -317,8 +367,7 @@ def History_fetch_message(Table, Message_ID):
 					"Reactions":			Reactions,
 					"Relayed":				bool(Result["relayed"]),
 					"Expired":				bool(Result["expired"]),
-					"Deletion_date":		Result["deletion_date"] \
-													if Result["deletion_date"] else None,
+					"Deletion_date":		From_naive_to_UTC_TZ(Result["deletion_date"]),
 			}
 
 		return Infos_message
@@ -411,12 +460,19 @@ def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 			WHERE chan_id = %s"""
 		Values = [Chan_ID]
 		if Before is not None:
+			Date = From_ISO_to_UTC_TZ(Before)
+			Date = From_TZ_to_naive(Date)
 			Query += " AND creation_date < %s"
-			Values.append(Before)
+			Values.append(Date)
+		# TODO
+		#Query += " ORDER BY creation_date, message_id DESC LIMIT %s"
 		Query += " ORDER BY creation_date DESC LIMIT %s"
 		Values.append(Limit)
 		Cursor.execute(Query, Values)
 		Result = Cursor.fetchall()
+		for Row in Result:
+			Row["creation_date"] = From_naive_to_UTC_TZ(Row["creation_date"])
+			Row["deletion_date"] = From_naive_to_UTC_TZ(Row["deletion_date"])
 		return list(Result)
 	except MySQLdb.Error as error:
 		print(f"[DB] Error: {error}")
@@ -435,6 +491,7 @@ def Reactions_addition(Table, Date, Chan_ID, Message_ID, Emoji, Count):
 	try:
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Date = From_TZ_to_naive(Date)
 		Cursor.execute(f"""
 				INSERT INTO {Table}
 				(date, chan_id, message_id, emoji, count)
@@ -563,7 +620,10 @@ def Reactions_get_list(Table, Emoji, Limit=None):
 					[Emoji]
 			)
 		Result = Cursor.fetchall()
-		return Result
+		Formatted_result = []
+		for Date, Channel_ID, Message_ID, Count in Result:
+			Formatted_result.append((From_naive_to_UTC_TZ(Date), Channel_ID, Message_ID, Count))
+		return Formatted_result
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
@@ -595,7 +655,9 @@ def Messages_potentially_expired(Table):
 		if Result:
 			for Row in Result:
 				Messages.append({
-						"creation_date":	Row["creation_date"],
+						# TODO
+						#"creation_date":	Row["creation_date"],
+						"creation_date":	From_naive_to_UTC_TZ(Row["creation_date"]),
 						"chan_id":			Row["chan_id"],
 						"message_id":		Row["message_id"],
 						"user":				Row["user"],
@@ -755,10 +817,12 @@ def Users_fetch_users(Table):
 				Year = int(Year)
 				Renewals[Year] = []
 				for Date in Dates_for_year:
-					# Times stored in the DB are in UTC
-					Renewals[Year].append(
-							datetime.datetime.fromisoformat(Date).replace(tzinfo=UTC)
-					)
+					# Times are stored in UTC in the DB
+					# TODO
+					#Renewals[Year].append(
+					#		#datetime.datetime.fromisoformat(Date).replace(tzinfo=UTC)
+					#)
+					Renewals[Year].append(From_ISO_to_UTC_TZ(Date))
 				Renewals[Year].sort()
 			Amounts = json.loads(Result["contributions"]) if Result["contributions"] else {}
 			Contributions = {}
@@ -806,7 +870,8 @@ def Users_manage_user(Table, Action, Infos_user):
 	for Year, Dates_for_year in Infos_user["Renewals"].items():
 		Dates[Year] = []
 		for Date in Dates_for_year:
-			Dates[Year].append(Date.strftime("%Y-%m-%d %H:%M:%S"))
+			#Dates[Year].append(Date.strftime("%Y-%m-%d %H:%M:%S"))
+			Dates[Year].append(Date.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"))
 	Renewals = json.dumps(Dates)
 	Contributions = json.dumps(Infos_user["Contributions"]) if Infos_user["Contributions"] else None
 	if Action == "Add":

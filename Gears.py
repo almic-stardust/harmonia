@@ -4,8 +4,8 @@ import discord
 from discord.ext import tasks
 import importlib
 import asyncio
-from zoneinfo import ZoneInfo
 import datetime
+from zoneinfo import ZoneInfo
 import os
 import re
 
@@ -15,15 +15,16 @@ import Discord_manager
 Loaded_plugins = {}
 Shutdown_in_progress = asyncio.Event()
 Startup_failed = asyncio.Event()
-IRC_enabled = Config["Enabled_sections"]["IRC"]
-if IRC_enabled:
-	import IRC_manager
-	IRC_task = None
+UTC = datetime.timezone.utc
 Local_TZ = Config["Local_timezone"]
 List_of_servers = {}
 for Server in Config["Discord_servers"]:
 	ID = int(Server["Discord_ID"])
 	List_of_servers[ID] = Server
+IRC_enabled = Config["Enabled_sections"]["IRC"]
+if IRC_enabled:
+	import IRC_manager
+	IRC_task = None
 History_sync_tasks = {}
 Users_enabled = Config["Enabled_sections"]["Users"]
 if Users_enabled:
@@ -165,6 +166,16 @@ async def Stop_bot():
 	# Finally, disconnect from Discord
 	await Discord_manager.Shutdown_Discord()
 	print("Shutdown complete.")
+
+###############################################################################
+# Dates & times
+###############################################################################
+
+def Format_datetime(Date, Time_zone, Time_format):
+	if Date.tzinfo is None:
+		Date = Date.replace(tzinfo=UTC)
+	Date = Date.astimezone(Time_zone).strftime(Time_format)
+	return Date
 
 ###############################################################################
 # Plugins

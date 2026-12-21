@@ -7,7 +7,6 @@ import random
 import re
 import hashlib
 import datetime
-from zoneinfo import ZoneInfo
 from dateutil.relativedelta import relativedelta
 
 from Config_manager import Config, L10n
@@ -20,7 +19,7 @@ IRC_enabled = Config["Enabled_sections"]["IRC"]
 if IRC_enabled:
 	import IRC_manager
 Local_TZ = Config["Local_timezone"]
-# Times stored in the DB are in UTC
+# Times are stored in UTC in the DB
 UTC = datetime.timezone.utc
 Users_enabled = Config["Enabled_sections"]["Users"]
 if Users_enabled:
@@ -1920,14 +1919,13 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 			List_to_display = []
 			for Reaction in Reactions:
 				Date, Chan_ID, Message_ID, Number = Reaction
-				# Dates retrieved from MySQL are naive, but represent UTC
-				if Date.tzinfo is None:
-					Date = Date.replace(tzinfo=UTC)
+				# Times are stored in UTC in the DB
+				Date = Date.replace(tzinfo=UTC)
 				Local_TF = Config["Local_timeformat"]
-				Local_time = Date.astimezone(Local_TZ).strftime(Local_TF)
+				Local_time = Gears.Format_datetime(Date, Local_TZ, Local_TF)
 				Server_TZ = Infos_server["Timezone"]
 				Server_TF = Infos_server["Timeformat"]
-				Server_time = Date.astimezone(Server_TZ).strftime(Server_TF).lower()
+				Server_time = Gears.Format_datetime(Date, Server_TZ, Server_TF).lower()
 				Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
 				Line = f"[{Local_time}]({Message_link}) ({Server_time}) "
 				for Counter in range(Number):
