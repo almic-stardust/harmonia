@@ -7,13 +7,13 @@ from Config_manager import Config
 import DB_manager
 
 Display_history = FastAPI()
-# Duplication from the Gear module, to avoid a dependency on it
-List_of_servers = {}
-for Server in Config["Discord_servers"]:
-	ID = int(Server["Discord_ID"])
-	List_of_servers[ID] = Server
 
-def Get_history_tables(Server_ID):
+# Reimplementation inspired by the Gear module, to avoid a dependency on it
+def Get_Infos_server_from_Discord_ID(Server_ID):
+	List_of_servers = {}
+	for Server in Config["Discord_servers"]:
+		ID = int(Server["Discord_ID"])
+		List_of_servers[ID] = Server
 	try:
 		Infos_server = List_of_servers.get(int(Server_ID))
 	except (TypeError, ValueError):
@@ -26,6 +26,10 @@ def Get_history_tables(Server_ID):
 				status_code=404,
 				detail="The history isn’t activated for this server."
 		)
+	return Infos_server
+
+def Get_history_tables(Server_ID):
+	Infos_server = Get_Infos_server_from_Discord_ID(Server_ID)
 	return (
 			Infos_server["History"]["Chans_table"],
 			Infos_server["History"]["Messages_table"]
@@ -81,12 +85,11 @@ def API_messages(Server_ID: str, Chan_ID: str, Before: str|None = None):
 
 @Display_history.get("/api/storage-url")
 def API_Storage_URL(Server_ID: str):
-	for Server in Config["Discord_servers"]:
-		if str(Server["Discord_ID"]) == str(Server_ID):
-			if not Server["History"]["Enable"]:
-				raise HTTPException(
-						status_code=404,
-						detail="History is not enabled for this server"
-				)
-			return {"Storage_URL": Server["History"]["Storage_URL"]}
-	raise HTTPException(status_code=404, detail="Server not found")
+	Infos_server = Get_Infos_server_from_Discord_ID(Server_ID)
+	Storage_URL = Infos_server["History"].get("Storage_URL")
+	if not Storage_URL:
+		raise HTTPException(
+			status_code=404,
+			detail="Storage_URL is not configured"
+		)
+	return {"Storage_URL": Storage_URL}

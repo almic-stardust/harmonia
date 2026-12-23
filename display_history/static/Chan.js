@@ -47,31 +47,17 @@ async function Load_chans(){
 	});
 }
 
-// Convert a UTC timestamp string from the DB to a Date object in the browser’s local timezone
-//function DB_to_local_time(DB_date){
-//	if (!DB_date)
-//		return null;
-//	// We add “Z” because the time is stored in UTC in the DB
-//	// “2025-12-24 02:00:00” will be interpreted as local time
-//	// “2025-12-24T02:00:00Z” will be converted from UTC
-//	const UTC_date = new Date(DB_date + "Z");
-//	if (isNaN(UTC_date.getTime()))
-//		return null;
-//	return new Date(
-//		UTC_date.getFullYear(), UTC_date.getMonth(), UTC_date.getDate(),
-//		UTC_date.getHours(), UTC_date.getMinutes(), UTC_date.getSeconds()
-//	);
-//}
-
 function DB_to_local_time(DB_date){
 	if (!DB_date)
 		return null;
-	// Convert SQL-style datetime separators to ISO format.
+	// Convert to ISO format
 	const ISO_date = DB_date.replace(" ", "T");
-	// Add Z only if the timestamp doesn't already specify a timezone.
+	// Add Z when the timestamp doesn’t already specify a timezone.
+	// “2025-12-24 02:00:00” will be interpreted as local time
+	// “2025-12-24T02:00:00Z” will be converted from UTC
 	const UTC_string = /(?:Z|[+-]\d{2}:\d{2})$/i.test(ISO_date)
-		? ISO_date
-		: ISO_date + "Z";
+			? ISO_date
+			: ISO_date + "Z";
 	const Date_object = new Date(UTC_string);
 	if (isNaN(Date_object.getTime()))
 		return null;
