@@ -14,7 +14,7 @@ from Config_manager import Config
 import Gears
 import DB_manager
 
-Local_TZ = Config["Local_timezone"]
+Local_TZ = Config["Local_time_zone"]
 # Times are stored in UTC in the DB
 UTC = datetime.timezone.utc
 Users_enabled = Config["Enabled_sections"]["Users"]
@@ -300,8 +300,6 @@ async def Save_Discord_avatar(Discord_user, Discord_name, Storage_folder, Storag
 ###############################################################################
 
 async def Message_added(Table, Storage_folder, Author_name, Chan_ID, Message, Text, Relayed):
-	# TODO
-	#Date = Message.created_at.astimezone(UTC).replace(tzinfo=None)
 	Replied_message_ID = 0
 	if Message.reference and Message.reference.resolved:
 		Replied_message_ID = Message.reference.resolved.id
@@ -310,8 +308,6 @@ async def Message_added(Table, Storage_folder, Author_name, Chan_ID, Message, Te
 	else:
 		Attachments_filenames = []
 	DB_manager.History_addition(Table,
-			# TODO
-			#Date,
 			Message.created_at,
 			Chan_ID, Message.id, Replied_message_ID,
 			Author_name, Text, Attachments_filenames, Relayed
@@ -332,8 +328,6 @@ def Message_edited(Table, Storage_folder, Message_ID, Payload):
 			Infos_user = Users[User_ID]
 			Keep = Infos_user["History_keep_all"]
 	# Times are stored in UTC in the DB
-	# TODO
-	#Date = datetime.datetime.now(UTC).replace(tzinfo=None)
 	Date = datetime.datetime.now(UTC)
 	Content_history = Infos_message["Content_history"]
 
@@ -344,7 +338,7 @@ def Message_edited(Table, Storage_folder, Message_ID, Payload):
 		# Text_entries variable should never be empty
 		if "Text" in Content_history[Entry]:
 			Text_entries.append(Entry)
-	# The keys are ISO timestamps, so lexicographic order matches chronological order
+	# The keys are datetime objects, so lexicographic order matches chronological order
 	Date_last_text_edit = max(Text_entries)
 	# Check if the text has changed
 	Old_text = Content_history[Date_last_text_edit]["Text"]
@@ -402,8 +396,6 @@ def Message_deleted(Table, Storage_folder, Message_ID):
 	if Infos_message["Expired"]:
 		return
 	# Times are stored in UTC in the DB
-	# TODO
-	#Date = datetime.datetime.now(UTC).replace(tzinfo=None)
 	Date = datetime.datetime.now(UTC)
 	Keep = True
 	if Users_enabled:

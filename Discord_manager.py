@@ -230,8 +230,6 @@ async def Delete_expired_IRC_messages_from_Discord():
 				if Expiration_period == 0:
 					continue
 				# Times are stored in UTC in the DB
-				# TODO
-				#Date_creation = Row["creation_date"].replace(tzinfo=UTC)
 				Date_creation = Row["creation_date"]
 				Message_duration = Now - Date_creation
 				if Message_duration > datetime.timedelta(days=Expiration_period):
@@ -764,11 +762,9 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Sourc
 			await Gears.Send(Targets, Output)
 		return
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
-	# TODO
-	#Date = datetime.datetime.now(UTC).replace(tzinfo=None)
 	Date = datetime.datetime.now(UTC)
 	DB_manager.Reactions_addition(Reactions_table, Date, Chan_ID, Message_ID, Emoji, Number)
-	# Instead of 1, display “a” or its localized equivalent
+	# When there’s one emoji, display “a” or its localized equivalent in the log, instead of “1”
 	if Number == 1:
 		Number = L10n[f"RC_{Emoji}_Only_one"][Server_language]
 	await Send_L10n_log(

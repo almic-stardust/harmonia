@@ -5,11 +5,11 @@
 # UK                         "Europe/London"
 # US                         "America/New_York"
 # Default is UTC
-Local_timezone:              ""
+Local_time_zone:             ""
 # French format (default)    "%d/%m %H:%M"
 # British format             "%d/%m %-I:%M %p"
 # US format                  "%m/%d %-I:%M %p"
-Local_timeformat:            ""
+Local_time_format:           ""
 
 Discord:
   Bot_owner:                 ""
@@ -49,9 +49,9 @@ Discord_servers:
     Discord_ID:              ID_server1
     # If different from the bot’s overall default language
     Default_language:        "French"
-    # If different from the local timezone and timeformat
-    Timezone:                ""
-    Timeformat:              ""
+    # If different from the local time zone and time format
+    Time_zone:               ""
+    Time_format:             ""
     # An optional logging chan, for reporting member arrivals/departures, counted reactions, etc. If
     # you fill in this field, the corresponding chan must have been created on Discord.
     Log_chan_ID:             ID_chan
@@ -76,7 +76,7 @@ Discord_servers:
         "🎉":
           Command_name:      "confetti"
         "🛟":
-          Command_name:      "rescue"
+          Command_name:      "support"
           Action:
             Name:            "Schedule_meeting"
             # Plugins will be loaded from the plugins/ subdirectory of the bot directory

@@ -117,7 +117,7 @@ def History_update_filename(Table, Old_filename, New_filename):
 		# could be only partially applied, because one of them raised an exception. Therefore, it’s
 		# preferable to commit every time
 		Connection.commit()
-	except mysqldb.error as error:
+	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
 	finally:
@@ -140,8 +140,6 @@ def History_addition(Table, Date, Chan_ID, Message_ID, Replied_message_ID, Disco
 		if Result:
 			print("[DB] Warning: this message was already stored in the DB.")
 			return
-		#Centiseconds = round(Date.microsecond / 10000)
-		#New_entry = Date.isoformat(timespec="seconds") + f".{Centiseconds:02d}"
 		Date = From_TZ_to_naive(Date)
 		# Truncate the milliseconds representation to hundredths of a second (HH:MM:SS.xx)
 		New_entry = Date.isoformat(timespec="milliseconds")[:-1]
@@ -195,8 +193,6 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 		# The keys are ISO timestamps, so lexicographic order matches chronological order
 		First_entry = min(Content_history)
 		if Keep:
-			#Centiseconds = round(Date.microsecond / 10000)
-			#Current_entry = Date.isoformat(timespec="seconds") + f".{Centiseconds:02d}"
 			Date = From_TZ_to_naive(Date)
 			# Truncate the milliseconds representation to hundredths of a second (HH:MM:SS.xx)
 			Current_entry = Date.isoformat(timespec="milliseconds")[:-1]
@@ -332,7 +328,6 @@ def History_fetch_message(Table, Message_ID):
 					try:
 						Content_history = json.loads(Content_history)
 						Content_history = {
-								#datetime.datetime.fromisoformat(Date).replace(tzinfo=UTC): Text
 								From_ISO_to_UTC_TZ(Date): Text
 								for Date, Text in Content_history.items()
 						}
@@ -355,7 +350,6 @@ def History_fetch_message(Table, Message_ID):
 				Reactions = {}
 
 			Infos_message = {
-					#"Creation_date":		Result["creation_date"],
 					"Creation_date":		From_naive_to_UTC_TZ(Result["creation_date"]),
 					"Chan_ID":				Result["chan_id"],
 					"Message_ID":			Result["message_id"],
@@ -464,8 +458,6 @@ def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 			Date = From_TZ_to_naive(Date)
 			Query += " AND creation_date < %s"
 			Values.append(Date)
-		# TODO
-		#Query += " ORDER BY creation_date, message_id DESC LIMIT %s"
 		Query += " ORDER BY creation_date DESC LIMIT %s"
 		Values.append(Limit)
 		Cursor.execute(Query, Values)
@@ -655,8 +647,6 @@ def Messages_potentially_expired(Table):
 		if Result:
 			for Row in Result:
 				Messages.append({
-						# TODO
-						#"creation_date":	Row["creation_date"],
 						"creation_date":	From_naive_to_UTC_TZ(Row["creation_date"]),
 						"chan_id":			Row["chan_id"],
 						"message_id":		Row["message_id"],
@@ -762,7 +752,8 @@ def Users_check_presence(Table, Infos_user):
 				Infos_candidate = Other_identifiers[Candidate_ID]
 				Old_pseudo = Infos_candidate["Pseudos"]["Main"]
 				New_pseudo = Infos_user.get("Pseudo")
-				if (Infos_candidate.get("First_name") == Infos_user.get("First_name") \
+				if (
+						Infos_candidate.get("First_name") == Infos_user.get("First_name") \
 						and Infos_candidate.get("Last_name") == Infos_user.get("Last_name") \
 				) or Infos_candidate.get("Mail") == Infos_user.get("Mail"):
 					if New_pseudo and New_pseudo != Old_pseudo:
@@ -818,10 +809,6 @@ def Users_fetch_users(Table):
 				Renewals[Year] = []
 				for Date in Dates_for_year:
 					# Times are stored in UTC in the DB
-					# TODO
-					#Renewals[Year].append(
-					#		#datetime.datetime.fromisoformat(Date).replace(tzinfo=UTC)
-					#)
 					Renewals[Year].append(From_ISO_to_UTC_TZ(Date))
 				Renewals[Year].sort()
 			Amounts = json.loads(Result["contributions"]) if Result["contributions"] else {}
@@ -870,7 +857,6 @@ def Users_manage_user(Table, Action, Infos_user):
 	for Year, Dates_for_year in Infos_user["Renewals"].items():
 		Dates[Year] = []
 		for Date in Dates_for_year:
-			#Dates[Year].append(Date.strftime("%Y-%m-%d %H:%M:%S"))
 			Dates[Year].append(Date.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"))
 	Renewals = json.dumps(Dates)
 	Contributions = json.dumps(Infos_user["Contributions"]) if Infos_user["Contributions"] else None

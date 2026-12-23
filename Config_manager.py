@@ -145,42 +145,42 @@ if "Plugins" in Config:
 	Config["Enabled_sections"]["Plugins"] = True
 
 ###############################################################################
-# Timezone & time format
+# Time zone & time format
 ###############################################################################
 
-def Validate_timezone(Scope, Timezone):
+def Validate_time_zone(Scope, Time_zone):
 	if Scope == "Local":
-		Name = "Local_timezone "
+		Name = "Local_time_zone"
 	else:
-		Name = f"{Scope}.Timezone"
+		Name = f"{Scope}.Time_zone"
 	try:
-		return ZoneInfo(Timezone)
+		return ZoneInfo(Time_zone)
 	except (TypeError, ValueError, ZoneInfoNotFoundError):
-		print(f"[Config] Error: “{Name}” must be a valid timezone.")
+		print(f"[Config] Error: “{Name}” must be a valid time zone.")
 		sys.exit(1)
 
-def Validate_timeformat(Scope, Timeformat):
+def Validate_time_format(Scope, Time_format):
 	if Scope == "Local":
-		Name = "Local_timeformat "
+		Name = "Local_time_format"
 	else:
-		Name = f"{Scope}.Timeformat"
-	if isinstance(Timeformat, str) and Timeformat:
-		return Timeformat
+		Name = f"{Scope}.Time_format"
+	if isinstance(Time_format, str) and Time_format:
+		return Time_format
 	else:
 		print(f"[Config] Error: “{Name}” must be a non-empty string.")
 		sys.exit(1)
 
-Local_timezone = Config.get("Local_timezone")
-if Local_timezone in (None, ""):
-	Config["Local_timezone"] = "UTC"
+Local_time_zone = Config.get("Local_time_zone")
+if Local_time_zone in (None, ""):
+	Config["Local_time_zone"] = "UTC"
 else:
-	Config["Local_timezone"] = Validate_timezone("Local", Local_timezone)
+	Config["Local_time_zone"] = Validate_time_zone("Local", Local_time_zone)
 
-Local_timeformat = Config.get("Local_timeformat")
-if Local_timeformat in (None, ""):
-	Config["Local_timeformat"] = "%d/%m %H:%M"
+Local_time_format = Config.get("Local_time_format")
+if Local_time_format in (None, ""):
+	Config["Local_time_format"] = "%d/%m %H:%M"
 else:
-	Config["Local_timeformat"] = Validate_timeformat("Local", Local_timeformat)
+	Config["Local_time_format"] = Validate_time_format("Local", Local_time_format)
 
 ###############################################################################
 # General: optional sections
@@ -338,17 +338,17 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 		print(f"[Config] Error: “{Name}.Default_language” must be one of the languages listed in “Localization.Available_languages”.")
 		sys.exit(1)
 
-	# Optional: timezone and time format
-	Timezone = Server.get("Timezone")
-	if Timezone in (None, ""):
-		Server["Timezone"] = Config["Local_timezone"]
+	# Optional: time zone and time format
+	Time_zone = Server.get("Time_zone")
+	if Time_zone in (None, ""):
+		Server["Time_zone"] = Config["Local_time_zone"]
 	else:
-		Server["Timezone"] = Validate_timezone(Name, Timezone)
-	Timeformat = Server.get("Timeformat")
-	if Timeformat in (None, ""):
-		Server["Timeformat"] = Config["Local_timeformat"]
+		Server["Time_zone"] = Validate_time_zone(Name, Time_zone)
+	Time_format = Server.get("Time_format")
+	if Time_format in (None, ""):
+		Server["Time_format"] = Config["Local_time_format"]
 	else:
-		Server["Timeformat"] = Validate_timeformat(Name, Timeformat)
+		Server["Time_format"] = Validate_time_format(Name, Time_format)
 
 	# Optional: logging chan
 	Log_chan_ID = Server.get("Log_chan_ID")
