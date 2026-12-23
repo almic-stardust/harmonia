@@ -849,17 +849,40 @@ def Users_fetch_users(Table):
 def Users_manage_user(Table, Action, Infos_user):
 	"""This function expects a complete and clean dictionary as input. All necessary checks are
 	assumed to have been performed."""
+
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	if "Language" not in Infos_user:
 		Infos_user["Language"] = Config["Localization"]["Default_language"]
-	Dates = {}
-	for Year, Dates_for_year in Infos_user["Renewals"].items():
-		Dates[Year] = []
-		for Date in Dates_for_year:
-			Dates[Year].append(Date.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"))
-	Renewals = json.dumps(Dates)
 	Contributions = json.dumps(Infos_user["Contributions"]) if Infos_user["Contributions"] else None
+
+	# Normalize and sort renewal dates, to ensure the format of the renewals field
+	Renewals = {}
+	for Year, Dates in Infos_user["Renewals"].items():
+		Year = int(Year)
+		if Year not in Renewals:
+			Renewals[Year] = set()
+		for Date in Dates:
+			# Times are stored in UTC in the DB
+			if Date.tzinfo is None:
+				# Necessary for deduplication and sorting:
+				# - a naive datetime is not equal to an aware one
+				# - in order to use sorted() on a set of datetimes, it must contain only one type,
+				#   either naive or offset-aware
+				Date = Date.replace(tzinfo=UTC)
+			else:
+				Date = Date.astimezone(UTC)
+			Renewals[Year].add(Date)
+	Formatted_renewals = {}
+	for Year, Dates in sorted(Renewals.items()):
+		Formatted_dates = []
+		# Sort while they’re still dates, then turn each into a SQL-compatible string
+		Dates = sorted(Dates)
+		for Date in Dates:
+			Formatted_dates.append(Date.strftime("%Y-%m-%d %H:%M:%S"))
+		Formatted_renewals[Year] = Formatted_dates
+	Renewals = json.dumps(Formatted_renewals, sort_keys=True)
+
 	if Action == "Add":
 		Query = f"""
 				INSERT INTO {Table} (
@@ -905,6 +928,7 @@ def Users_manage_user(Table, Action, Infos_user):
 					contributions = %s,
 					last_medium = %s
 				WHERE id = %s"""
+
 	# Avoid directly inserting JSON into a SQL query, since it could break if the JSON contains
 	# quotes. Using %s instead, in combination with this Values list, allows mysqlclient to escape
 	# JSON strings, thus avoiding the risk of SQL syntax errors
@@ -930,6 +954,7 @@ def Users_manage_user(Table, Action, Infos_user):
 	]
 	if Action == "Update":
 		Values.append(User_ID)
+
 	try:
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
