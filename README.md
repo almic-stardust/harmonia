@@ -112,6 +112,7 @@ extraction.
 	    mail                        VARCHAR(255) NOT NULL,
 	    first_name                  VARCHAR(255) NULL,
 	    last_name                   VARCHAR(255) NULL,
+	    birthday                    DATE NULL,
 	    language                    VARCHAR(20) NULL,
 	    ml_pseudo                   VARCHAR(255) NULL,
 	    wiki_pseudo                 VARCHAR(255) NULL,

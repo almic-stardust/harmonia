@@ -822,6 +822,7 @@ def Users_fetch_users(Table):
 					"Mail":							Result["mail"],
 					"First_name":					Result["first_name"],
 					"Last_name":					Result["last_name"],
+					"Birthday":						Result["birthday"],
 					"Language":						Result["language"],
 					"ML_pseudo":					Result["ml_pseudo"],
 					"Wiki_pseudo":					Result["wiki_pseudo"],
@@ -856,6 +857,14 @@ def Users_manage_user(Table, Action, Infos_user):
 		Infos_user["Language"] = Config["Localization"]["Default_language"]
 	Contributions = json.dumps(Infos_user["Contributions"]) if Infos_user["Contributions"] else None
 
+	Birthday = Infos_user.get("Birthday")
+	if Birthday in (None, ""):
+		Birthday = None
+	try:
+		Birthday = datetime.date.fromisoformat(Birthday)
+	except (ValueError, TypeError):
+		raise ValueError("Birthday must be a valid date in YYYY-MM-DD format.")
+
 	# Normalize and sort renewal dates, to ensure the format of the renewals field
 	Renewals = {}
 	for Year, Dates in Infos_user["Renewals"].items():
@@ -887,6 +896,7 @@ def Users_manage_user(Table, Action, Infos_user):
 					mail,
 					first_name,
 					last_name,
+					birthday,
 					language,
 					ml_pseudo,
 					wiki_pseudo,
@@ -901,7 +911,7 @@ def Users_manage_user(Table, Action, Infos_user):
 					renewals,
 					contributions,
 					last_medium)
-				VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"""
+				VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"""
 	if Action == "Update":
 		User_ID = Infos_user["ID"]
 		Query = f"""
@@ -910,6 +920,7 @@ def Users_manage_user(Table, Action, Infos_user):
 					mail = %s,
 					first_name = %s,
 					last_name = %s,
+					birthday = %s,
 					language = %s,
 					ml_pseudo = %s,
 					wiki_pseudo = %s,
@@ -934,6 +945,7 @@ def Users_manage_user(Table, Action, Infos_user):
 			Infos_user["Mail"],
 			Infos_user["First_name"],
 			Infos_user["Last_name"],
+			Birthday,
 			Infos_user["Language"],
 			Infos_user["ML_pseudo"],
 			Infos_user["Wiki_pseudo"],
@@ -982,6 +994,27 @@ def Users_update_avatar_URL(Table, Discord_ID, Avatar_URL):
 		)
 		Connection.commit()
 		return True
+	except MySQLdb.Error as Error:
+		print(f"[DB] Error: {Error}")
+		sys.exit(1)
+	finally:
+		Cursor.close()
+		Connection.close()
+
+def Users_fetch_birthdays(Table, Month, Day):
+	Connection = Connect_DB()
+	Cursor = Connection.cursor()
+	try:
+		if not Table.isidentifier():
+			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Cursor.execute(f"""
+				SELECT discord_id, pseudo FROM {Table}
+				WHERE MONTH(birthday) = %s
+				AND DAY(birthday) = %s
+				AND discord_id IS NOT NULL""",
+				[Month, Day]
+		)
+		return Cursor.fetchall()
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
