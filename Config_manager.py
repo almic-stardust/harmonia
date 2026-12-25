@@ -16,7 +16,7 @@ try:
 except FileNotFoundError:
 	print(f"[Config] Error: Configuration file “{Config_file}” doesn’t exist.")
 	sys.exit(1)
-except (OSError, UnicodeDecodeError, yaml.YAMLError) as Error:
+except (OSError, ValueError, yaml.YAMLError) as Error:
 	print(f"[Config] Error: Can’t load Configuration file “{Config_file}”: {Error}")
 	sys.exit(1)
 if not isinstance(Config, dict):
@@ -83,7 +83,7 @@ try:
 except FileNotFoundError:
 	print(f"[Config] Error: Localization file “{Localization_path}” doesn’t exist.")
 	sys.exit(1)
-except (OSError, UnicodeDecodeError, yaml.YAMLError) as Error:
+except (OSError, ValueError, yaml.YAMLError) as Error:
 	print(f"[Config] Error: Can’t load localization file “{Localization_path}”: {Error}")
 	sys.exit(1)
 if not isinstance(L10n, dict):
@@ -172,7 +172,7 @@ def Validate_time_format(Scope, Time_format):
 
 Local_time_zone = Config.get("Local_time_zone")
 if Local_time_zone in (None, ""):
-	Config["Local_time_zone"] = "UTC"
+	Config["Local_time_zone"] = ZoneInfo("UTC")
 else:
 	Config["Local_time_zone"] = Validate_time_zone("Local", Local_time_zone)
 
@@ -403,11 +403,12 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 				Reactions["Starting_date"] = None
 			else:
 				try:
-					Starting_date = datetime.strptime(Starting_date, "%Y-%m-%d").date()
-				except (TypeError, ValueError):
+					# str() because YAML loads an unquoted 2026-01-31 as a date object
+					Starting_date = datetime.strptime(str(Starting_date), "%Y-%m-%d")
+				except ValueError:
 					print(f"[Config] Error: “{Name}.Reactions_counting.Starting_date” must be a valid date in YYYY-MM-DD format.")
 					sys.exit(1)
-				Reactions["Starting_date"] = Starting_date
+				Reactions["Starting_date"] = Starting_date.replace(tzinfo=Server["Time_zone"])
 			if not isinstance(Reactions["Emojis"], dict) or not Reactions["Emojis"]:
 				print(f"[Config] Error: “{Name}.Reactions_counting.Emojis” must be a non-empty YAML mapping.")
 				sys.exit(1)

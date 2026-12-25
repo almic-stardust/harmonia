@@ -18,9 +18,9 @@ Request_shutdown = asyncio.Event()
 IRC_enabled = Config["Enabled_sections"]["IRC"]
 if IRC_enabled:
 	import IRC_manager
-Local_TZ = Config["Local_time_zone"]
 # Times are stored in UTC in the DB
 UTC = datetime.timezone.utc
+Local_TZ = Config["Local_time_zone"]
 Users_enabled = Config["Enabled_sections"]["Users"]
 if Users_enabled:
 	Users_table = Config["Users"]["Table"]
@@ -579,7 +579,7 @@ def Polls_voting_rights(Infos_user):
 	Infos_user["Last_renewal"] = Renewals_dates[-1]
 	if len(Renewals_years) >= 2:
 		Penultimate_year = Renewals_years[-2]
-		# A datetime representing January 1st of the penultimate year, in UTC
+		# A time zone aware UTC datetime object, representing January 1st of the penultimate year
 		Infos_user["Penultimate_year"] = datetime.datetime(Penultimate_year, 1, 1, tzinfo=UTC)
 	# Times stored in the DB are UTC
 	Now = datetime.datetime.now(UTC)
@@ -753,7 +753,7 @@ async def Polls_adhesion(Targets, User, Arguments, Context=None):
 	elif len(Parts) == 3:
 		Date = Parts[2]
 		try:
-			# The given date is interpreted as being in the local timezone
+			# The given date is interpreted as being in the local time zone
 			Date = datetime.datetime.strptime(Date, "%Y%m%d").replace(tzinfo=Local_TZ)
 		except ValueError:
 			Output = L10n["CM_Polls_adhesion_error_date"][Language] + " " + Help_usage
@@ -1398,7 +1398,7 @@ async def Polls_proxy_delegate(Targets, Context, User, Is_moderator, Proxy_holde
 			Output = L10n["CM_Polls_proxdeleg_error_unauthorized"][Language]
 			await Gears.Send(Targets, Output)
 			return
-	Now = datetime.datetime.now(Local_TZ)
+	Now = datetime.datetime.now(UTC)
 	for Old_holder in Proxies:
 		if User in Proxies[Old_holder]:
 			if Old_holder == Proxy_holder:
@@ -1918,9 +1918,8 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 		else:
 			List_to_display = []
 			for Reaction in Reactions:
+				# Date will be a time zone aware UTC datetime object
 				Date, Chan_ID, Message_ID, Number = Reaction
-				# Times are stored in UTC in the DB
-				Date = Date.replace(tzinfo=UTC)
 				Local_TF = Config["Local_time_format"]
 				Local_time = Gears.Format_datetime(Date, Local_TZ, Local_TF)
 				Server_TZ = Infos_server["Time_zone"]
@@ -1954,15 +1953,17 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 		if Total == 0:
 			Output = L10n[f"CM_DC_None_yet"][Server_language].format(Emoji=Emoji)
 		else:
+			Server_TZ = Infos_server["Time_zone"]
 			Starting_date = Infos_server["Reactions_counting"]["Starting_date"]
 			if not Starting_date:
-				Starting_date = Context.guild.created_at.date()
-			Number_days = (datetime.date.today() - Starting_date).days
-			Number_weeks = Number_days / 7
-			Number_months = Number_days / 30
+				Starting_date = Context.guild.created_at.astimezone(Server_TZ)
+			Today = datetime.datetime.now(Server_TZ)
+			# From 1 to 11/01 gives 10 days, although it span 11 days, so add 1 to count both ends
+			Number_days = (Today - Starting_date).days + 1
+			# If it is the first day
 			Number_days = max(Number_days, 1)
-			Number_weeks = max(Number_weeks, 1)
-			Number_months = max(Number_months, 1)
+			Number_weeks = max(Number_days / 7, 1)
+			Number_months = max(Number_days / 30, 1)
 			Daily_average = round(Total / Number_days, 1)
 			Weekly_average = round(Total / Number_weeks, 1)
 			Monthly_average = round(Total / Number_months, 1)

@@ -863,15 +863,11 @@ def Users_manage_user(Table, Action, Infos_user):
 		if Year not in Renewals:
 			Renewals[Year] = set()
 		for Date in Dates:
-			# Times are stored in UTC in the DB
-			if Date.tzinfo is None:
-				# Necessary for deduplication and sorting:
-				# - a naive datetime is not equal to an aware one
-				# - in order to use sorted() on a set of datetimes, it must contain only one type,
-				#   either naive or offset-aware
-				Date = Date.replace(tzinfo=UTC)
-			else:
-				Date = Date.astimezone(UTC)
+			# Necessary for deduplication and sorting:
+			# - a naive datetime is not equal to an aware one
+			# - in order to use sorted() on a set of datetimes, it must contain only one type,
+			#   either naive or offset-aware
+			Date = From_naive_to_UTC_TZ(Date)
 			Renewals[Year].add(Date)
 	Formatted_renewals = {}
 	for Year, Dates in sorted(Renewals.items()):
@@ -879,6 +875,7 @@ def Users_manage_user(Table, Action, Infos_user):
 		# Sort while they’re still dates, then turn each into a SQL-compatible string
 		Dates = sorted(Dates)
 		for Date in Dates:
+			Date = From_TZ_to_naive(Date)
 			Formatted_dates.append(Date.strftime("%Y-%m-%d %H:%M:%S"))
 		Formatted_renewals[Year] = Formatted_dates
 	Renewals = json.dumps(Formatted_renewals, sort_keys=True)
@@ -1082,7 +1079,7 @@ def Polls_fetch(Table, Poll_ID):
 			Choices = Temp
 		Infos_poll = {
 				"ID":				Poll_ID,
-				"Creation_date":	Result["creation_date"],
+				"Creation_date":	From_naive_to_UTC_TZ(Result["creation_date"]),
 				"Author":			Result["user"] if Result["user"] else "Anonymous",
 				"Question":			Result["question"],
 				"Choices":			Choices,
