@@ -705,11 +705,9 @@ async def on_raw_message_delete(Payload):
 ###############################################################################
 
 async def Send_log(Infos_server, Message):
-	Log_chan_ID = Infos_server.get("Log_chan_ID")
-	if not Log_chan_ID:
-		return
-	Targets = await Gears.Get_target_chans(Log_chan_ID)
-	await Gears.Send(Targets, Message)
+	if Infos_server["Log_chan_ID"]:
+		Targets = await Gears.Get_target_chans(Infos_server["Log_chan_ID"])
+		await Gears.Send(Targets, Message)
 
 async def Send_L10n_log(Discord_server_ID, Translation_key, **Format_args):
 	Infos_server = Gears.Get_Infos_server_from_Discord_ID(Discord_server_ID)

@@ -409,8 +409,8 @@ CM_DC_None_yet:
   English: "No distribution of {Emoji} for the time being."
   French: "Aucune distribution de {Emoji} pour le moment."
 CM_DC_List_in_log_chan:
-  English: "The list was sent to the log chan."
-  French: "La liste a été envoyée dans le salon des logs."
+  English: "The list was sent to the [log chan]({Chan_link})."
+  French: "La liste a été envoyée dans le [salon des logs ]({Chan_link})."
 CM_DC_List_in_DM:
   English: "The list was sent via DM."
   French: "La liste a été envoyée par MP."

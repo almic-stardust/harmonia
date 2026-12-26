@@ -352,7 +352,9 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 
 	# Optional: logging chan
 	Log_chan_ID = Server.get("Log_chan_ID")
-	if Log_chan_ID not in (None, ""):
+	if Log_chan_ID in (None, ""):
+		Server["Log_chan_ID"] = None
+	else:
 		try:
 			Server["Log_chan_ID"] = int(Log_chan_ID)
 		except (TypeError, ValueError):

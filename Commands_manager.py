@@ -1934,7 +1934,10 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 			List_to_display.reverse()
 			List_to_display = "\n".join(List_to_display)
 			if Infos_server["Log_chan_ID"]:
-				Output = L10n[f"CM_DC_List_in_log_chan"][Server_language]
+				Chan_link = f"https://discord.com/channels/{Server_ID}/{Infos_server['Log_chan_ID']}"
+				Output = L10n[f"CM_DC_List_in_log_chan"][Server_language].format(
+						Chan_link=Chan_link
+				)
 				from Discord_manager import Send_log
 				await Send_log(Infos_server, List_to_display)
 			else:
