@@ -103,8 +103,9 @@ async def Start_bot():
 	if Users_enabled:
 		if not Synchronize_users.is_running():
 			Synchronize_users.start()
-		if Config["Users"]["Birthday_messages"] and not Send_birthday_messages.is_running():
-			Send_birthday_messages.start()
+		Birthday_enabled = Config["Users"]["Birthday_messages"]
+		if Birthday_enabled and not Discord_manager.Send_birthday_messages.is_running():
+			Discord_manager.Send_birthday_messages.start()
 
 	if IRC_enabled:
 		global IRC_task
@@ -141,10 +142,10 @@ async def Stop_bot():
 				pass
 			except Exception as Error:
 				print(f"Error while stopping users synchronization: {Error}")
-		if Send_birthday_messages.is_running():
-			Send_birthday_messages.cancel()
+		if Discord_manager.Send_birthday_messages.is_running():
+			Discord_manager.Send_birthday_messages.cancel()
 			try:
-				await Send_birthday_messages.get_task()
+				await Discord_manager.Send_birthday_messages.get_task()
 			except asyncio.CancelledError:
 				pass
 			except Exception as Error:
@@ -331,21 +332,6 @@ async def Get_Discord_user_on_server(Discord_server, Infos_user):
 					"permission denied."
 			)
 	return Discord_user
-
-@tasks.loop(time=datetime.time(hour=0, minute=0, tzinfo=Local_TZ))
-async def Send_birthday_messages():
-	# Don’t add non-essential circular dependencies to this module
-	from DB_manager import Users_fetch_birthdays
-	Today = datetime.datetime.now(Local_TZ).date()
-	Birthdays = Users_fetch_birthdays(Users_table, Today.month, Today.day)
-	for Discord_ID in Birthdays:
-		try:
-			Discord_user = Discord_manager.bot.get_user(Discord_ID)
-			if Discord_user is None:
-				Discord_user = await Discord_manager.bot.fetch_user(Discord_ID)
-			await Discord_user.send(f"Happy birthday, {Discord_user.display_name}!")
-		except (discord.Forbidden, discord.HTTPException) as Error:
-			print(f"[Birthdays] Can’t send DM to user with ID {Discord_ID}: {Error}")
 
 ###############################################################################
 # Chans

@@ -7,6 +7,9 @@ DM_User_join:
 DM_User_left:
   English: "{Display_name} ({Username}) has left the server."
   French: "{Display_name} ({Username}) a quitté le serveur."
+DM_Birthday_message:
+  English: "Happy birthday, {Name}!"
+  French: "Joyeux anniversaire, {Name} !"
 DM_Error_too_many_messages:
   English: "Error: What you sent would result in too much to relay on IRC in a short time. So nothing was forwarded, except this error message."
   French: "Erreur : Ce que vous avez envoyé résulterait en trop de messages à relayer sur IRC sur une courte durée. Donc rien n'a été transmis, à l’exception de ce message d’erreur."

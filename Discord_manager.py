@@ -36,6 +36,7 @@ if Users_enabled:
 	Users_table = Config["Users"]["Table"]
 # Times are stored in UTC in the DB
 UTC = datetime.timezone.utc
+Local_TZ = Config["Local_time_zone"]
 HTTP_session = None
 Users_buffers = {}
 Map_pending_downloads = {}
@@ -193,6 +194,21 @@ async def on_user_update(Before, After):
 				Infos_server["History"]["Storage_folder"], Infos_server["History"]["Storage_URL"],
 				Users_table
 		)
+
+@tasks.loop(time=datetime.time(hour=0, minute=0, tzinfo=Local_TZ))
+async def Send_birthday_messages():
+	Today = datetime.datetime.now(Local_TZ).date()
+	Birthdays = DB_manager.Users_fetch_birthdays(Users_table, Today.month, Today.day)
+	for Discord_ID in Birthdays:
+		try:
+			Discord_user = bot.get_user(Discord_ID)
+			if Discord_user is None:
+				Discord_user = await bot.fetch_user(Discord_ID)
+			Author_name = Gears.Get_Discord_pseudo(Discord_user)
+			Language = Gears.Determine_language(Author_name)
+			await Discord_user.send(L10n["DM_Birthday_message"][Language].format(Name=Author_name))
+		except (discord.Forbidden, discord.HTTPException) as Error:
+			print(f"[Birthdays] Can’t send DM to user with ID {Discord_ID}: {Error}")
 
 def Discord_expiration_for_IRC_user(IRC_pseudo, Users):
 	# Default period of one year for unregistered users or users without a preference
