@@ -62,7 +62,7 @@ Discord_servers:
       Storage_folder:        "/path/to/bot_files/server1"
       Storage_URL:           "https://domain.tld/bot_files/server1"
     Reactions_counting:
-      Enable:                True
+      Enable:                True/False
       Table:                 "bot_server1_reactions"
       # An optional date from which reactions are to be counted. For example, in the case of an
       # association, the date of the most recent general meeting.
@@ -99,6 +99,7 @@ Discord_servers:
 
 Users:
   Table:                     "project_users"
+  Birthday_messages:         True/False
 
 Polls:
   Table:                     "project_polls"

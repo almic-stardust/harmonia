@@ -1008,13 +1008,16 @@ def Users_fetch_birthdays(Table, Month, Day):
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
 		Cursor.execute(f"""
-				SELECT discord_id, pseudo FROM {Table}
+				SELECT discord_id FROM {Table}
 				WHERE MONTH(birthday) = %s
 				AND DAY(birthday) = %s
 				AND discord_id IS NOT NULL""",
 				[Month, Day]
 		)
-		return Cursor.fetchall()
+		Birthdays = []
+		for Row in Cursor.fetchall():
+			Birthdays.append(Row[0])
+		return Birthdays
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)

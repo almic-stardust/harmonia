@@ -211,6 +211,13 @@ for Section, Keys in Optional.items():
 		if Key not in Config[Section] or Config[Section][Key] in (None, ""):
 			print(f"[Config] Error: The section “{Section}” is present, but its key “{Key}” is missing or empty.")
 			sys.exit(1)
+	if Section == "Users":
+		Birthday_messages = Config[Section].get("Birthday_messages")
+		if Birthday_messages in (None, ""):
+			Config["Users"]["Birthday_messages"] = False
+		elif not isinstance(Birthday_messages, bool):
+			print("[Config] Error: “Users.Birthday_messages” must be True or False.")
+			sys.exit(1)
 
 ###############################################################################
 # Functions for Discord servers

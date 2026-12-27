@@ -41,7 +41,6 @@ async def Start_bot():
 
 	# Don’t add non-essential circular dependencies to this module
 	from DB_manager import Register_Discord_chan, Get_registered_Discord_chans, Delete_Discord_chan
-	from DB_manager import Users_fetch_users, Users_fetch_birthdays
 
 	# Ensure async errors are visible (by default, discord.py silently drop task errors)
 	Loop = asyncio.get_running_loop()
@@ -104,7 +103,7 @@ async def Start_bot():
 	if Users_enabled:
 		if not Synchronize_users.is_running():
 			Synchronize_users.start()
-		if not Send_birthday_messages.is_running():
+		if Config["Users"]["Birthday_messages"] and not Send_birthday_messages.is_running():
 			Send_birthday_messages.start()
 
 	if IRC_enabled:
@@ -151,6 +150,14 @@ async def Stop_bot():
 			except Exception as Error:
 				print(f"Error while stopping birthday messages: {Error}")
 	if IRC_enabled:
+		if Discord_manager.Reconcile_downloaded_files.is_running():
+			Discord_manager.Reconcile_downloaded_files.cancel()
+			try:
+				await Discord_manager.Reconcile_downloaded_files.get_task()
+			except asyncio.CancelledError:
+				pass
+			except Exception as Error:
+				print(f"Error while stopping Reconcile_downloaded_files(): {Error}")
 		if Discord_manager.Delete_expired_IRC_messages_from_Discord.is_running():
 			Discord_manager.Delete_expired_IRC_messages_from_Discord.cancel()
 			try:
@@ -325,26 +332,20 @@ async def Get_Discord_user_on_server(Discord_server, Infos_user):
 			)
 	return Discord_user
 
-@tasks.loop(time=datetime.time(hour=9, minute=0, tzinfo=Local_TZ))
+@tasks.loop(time=datetime.time(hour=0, minute=0, tzinfo=Local_TZ))
 async def Send_birthday_messages():
+	# Don’t add non-essential circular dependencies to this module
+	from DB_manager import Users_fetch_birthdays
 	Today = datetime.datetime.now(Local_TZ).date()
-	Birthdays = await asyncio.to_thread(
-			Users_fetch_birthdays,
-			Users_table,
-			Today.month,
-			Today.day
-	)
-	for User in Birthdays:
+	Birthdays = Users_fetch_birthdays(Users_table, Today.month, Today.day)
+	for Discord_ID in Birthdays:
 		try:
-			Discord_ID = int(User["discord_id"])
 			Discord_user = Discord_manager.bot.get_user(Discord_ID)
 			if Discord_user is None:
 				Discord_user = await Discord_manager.bot.fetch_user(Discord_ID)
 			await Discord_user.send(f"Happy birthday, {Discord_user.display_name}!")
-		except discord.Forbidden:
-			print(f"[Birthday] Cannot send DM to user {User['discord_id']}.")
-		except discord.HTTPException as Error:
-			print(f"[Birthday] Failed to send DM to user {User['discord_id']}: {Error}")
+		except (discord.Forbidden, discord.HTTPException) as Error:
+			print(f"[Birthdays] Can’t send DM to user with ID {Discord_ID}: {Error}")
 
 ###############################################################################
 # Chans
