@@ -204,25 +204,40 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 			Date = From_TZ_to_naive(Date)
 			# Truncate the milliseconds representation to hundredths of a second (HH:MM:SS.xx)
 			Current_entry = Date.isoformat(timespec="milliseconds")[:-1]
+			# Find the latest text
+			Latest_text = None
+			Last_text_entry = None
+			for Entry in Content_history:
+				if "Text" in Content_history[Entry]:
+					if Last_text_entry is None or Last_text_entry < Entry:
+						Last_text_entry = Entry
+			if Last_text_entry is not None:
+				Latest_text = Content_history[Last_text_entry]["Text"]
+			Content_history[Current_entry] = {}
+			# An edit might be an image’s deletion, therefore only create a text entry if necessary
+			if Latest_text != New_text:
+				Content_history[Current_entry]["Text"] = New_text
 		else:
-			Current_entry = First_entry
-		Last_text_entry = First_entry
-		Content_history[Current_entry] = {}
-		for Entry in Content_history:
-			if "Text" in Content_history[Entry] and Last_text_entry < Entry:
-				Last_text_entry = Entry
-		if Content_history[Last_text_entry]["Text"] != New_text:
-			Content_history[Current_entry]["Text"] = New_text
+			if New_text:
+				Content_history[First_entry]["Text"] = New_text
+			else:
+				Content_history[First_entry].pop("Text", None)
+			# If Keep was previously set to True and was subsequently changed to False, remove all
+			# potential editions. The use of list() is necessary, because it isn’t possible to
+			# safely remove entries from a dictionary while iterating directly over it.
+			for Entry in list(Content_history):
+				if Entry > First_entry:
+					del Content_history[Entry]
 
 		if len(Deleted_filenames) > 0:
 			if Keep:
 				Content_history[Current_entry]["Deleted_attachments"] = []
 			for Deleted_filename in Deleted_filenames:
-				if Deleted_filename["Old_filename"] in Content_history[First_entry]["Attachments"]:
-					Content_history[First_entry]["Attachments"].remove(
-							Deleted_filename["Old_filename"]
-					)
-					if len(Content_history[First_entry]["Attachments"]) == 0:
+				# Once a message has been posted, Discord doesn’t allow attachments to be added
+				First_entry_attachments = Content_history[First_entry].get("Attachments", [])
+				if Deleted_filename["Old_filename"] in First_entry_attachments:
+					First_entry_attachments.remove(Deleted_filename["Old_filename"])
+					if len(First_entry_attachments) == 0:
 						del Content_history[First_entry]["Attachments"]
 				if Keep:
 					Content_history[Current_entry]["Deleted_attachments"].append(
