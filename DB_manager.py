@@ -4,14 +4,22 @@
 import sys
 # This actually uses the package mysqlclient, a fork of MySQLdb adding Python 3 support
 import MySQLdb
+import MySQLdb.cursors
 import json
 import datetime
 
 from Config_manager import Config
 
+# By default, mysqlclient returns tuple cursors. But some functions benefit from the convenience
+# provided by a dictionary: acess with Row["discord_id"] is easier to read than Row[0], and it
+# doesn’t break when the columns are reordered in a SELECT. Therefore dictionary cursors are used
+# everywhere in this module, because the advantage of consistency outweighs the small overhead.
 def Connect_DB():
 	try:
-		Connection = MySQLdb.connect(**Config["mysqlclient"])
+		Connection = MySQLdb.connect(
+				**Config["mysqlclient"],
+				cursorclass=MySQLdb.cursors.DictCursor,
+		)
 		return Connection
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
@@ -84,8 +92,8 @@ def History_update_filename(Table, Old_filename, New_filename):
 		if not Result:
 			print("[DB] Error: There’s already a file with that name in the folder, but it wasn’t registered in the DB for that message")
 			return
-		Message_ID, Content_history = Result
-		Content_history = json.loads(Content_history)
+		Message_ID = Result["message_id"]
+		Content_history = json.loads(Result["content_history"])
 		Modified = False
 		for Entry in Content_history:
 			# Local import, to avoid adding a dependency on the Gears module (and therefore on
@@ -189,7 +197,7 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 			print(f"[DB] Warning: this message can’t be edited in the DB, because it hasn’t been recorded in it.")
 			return
 
-		Content_history = json.loads(Result[0])
+		Content_history = json.loads(Result["content_history"])
 		# The keys are ISO timestamps, so lexicographic order matches chronological order
 		First_entry = min(Content_history)
 		if Keep:
@@ -250,7 +258,7 @@ def History_deletion(Table, Keep, Message_ID, Date, Deleted_attachments):
 		if not Result:
 			print(f"[DB] Warning: this message can’t be deleted from the DB, because it hasn’t been recorded in it.")
 			return
-		Content_history = json.loads(Result[0])
+		Content_history = json.loads(Result["content_history"])
 		# The keys are ISO timestamps, so lexicographic order matches chronological order
 		Current_entry = max(Content_history)
 		if Keep:
@@ -292,7 +300,7 @@ def History_deletion(Table, Keep, Message_ID, Date, Deleted_attachments):
 def History_fetch_message(Table, Message_ID):
 
 	Connection = Connect_DB()
-	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
+	Cursor = Connection.cursor()
 	try:
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
@@ -424,9 +432,15 @@ def Get_registered_Discord_chans(Table):
 	try:
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
-		Cursor.execute(f"SELECT id, position, name FROM {Table} ORDER BY position")
-		Result = Cursor.fetchall()
-		return {int(ID): [Position, Name] for ID, Position, Name in Result}
+		Cursor.execute(f"""
+				SELECT id, position, name FROM {Table}
+				ORDER BY position"""
+		)
+		Chans = {}
+		for Row in Cursor.fetchall():
+			Chan_ID = int(Row["id"])
+			Chans[Chan_ID] = [Row["position"], Row["name"]]
+		return Chans
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
@@ -436,7 +450,7 @@ def Get_registered_Discord_chans(Table):
 
 def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 	Connection = Connect_DB()
-	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
+	Cursor = Connection.cursor()
 	try:
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
@@ -462,9 +476,11 @@ def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 		Values.append(Limit)
 		Cursor.execute(Query, Values)
 		Result = Cursor.fetchall()
+		# Modify the rows in place, to avoid building a new dictionary
 		for Row in Result:
 			Row["creation_date"] = From_naive_to_UTC_TZ(Row["creation_date"])
 			Row["deletion_date"] = From_naive_to_UTC_TZ(Row["deletion_date"])
+		# fetchall() returns a tuple, and the caller uses reverse()
 		return list(Result)
 	except MySQLdb.Error as error:
 		print(f"[DB] Error: {error}")
@@ -560,8 +576,7 @@ def Reactions_fetch(Table, Chan_ID, Message_ID):
 				WHERE chan_id = %s AND message_id = %s""",
 				[Chan_ID, Message_ID]
 		)
-		Result = Cursor.fetchall()
-		return Result
+		return Cursor.fetchall()
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
@@ -576,14 +591,14 @@ def Reactions_get_total(Table, Emoji):
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
 		Cursor.execute(f"""
-				SELECT SUM(count) FROM {Table}
+				SELECT SUM(count) AS total FROM {Table}
 				WHERE emoji = %s""",
 				[Emoji]
 		)
 		Result = Cursor.fetchone()
 		Total = 0
-		if Result and Result[0] is not None:
-			Total = Result[0]
+		if Result and Result["total"] is not None:
+			Total = Result["total"]
 		return Total
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
@@ -612,10 +627,10 @@ def Reactions_get_list(Table, Emoji, Limit=None):
 					[Emoji]
 			)
 		Result = Cursor.fetchall()
-		Formatted_result = []
-		for Date, Channel_ID, Message_ID, Count in Result:
-			Formatted_result.append((From_naive_to_UTC_TZ(Date), Channel_ID, Message_ID, Count))
-		return Formatted_result
+		# Modify the rows in place, to avoid building a new dictionary
+		for Row in Result:
+			Row["date"] = From_naive_to_UTC_TZ(Row["date"])
+		return Result
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
@@ -628,14 +643,13 @@ def Reactions_get_list(Table, Emoji, Limit=None):
 ###############################################################################
 
 def Messages_potentially_expired(Table):
-	"""Return the messages corresponding to the two expiration periods: after one month, and after
-	one year (plus a delay as safety margin)."""
+	"""Returns messages corresponding to the period ranging from 1 to 13 months (13 months = one
+	year, plus a safety margin)."""
 	Connection = Connect_DB()
-	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
+	Cursor = Connection.cursor()
 	try:
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
-		Messages = []
 		Cursor.execute(f"""
 				SELECT creation_date, chan_id, message_id, user FROM {Table}
 				WHERE relayed = TRUE
@@ -644,15 +658,10 @@ def Messages_potentially_expired(Table):
 						AND UTC_TIMESTAMP() - INTERVAL 1 MONTH"""
 		)
 		Result = Cursor.fetchall()
-		if Result:
-			for Row in Result:
-				Messages.append({
-						"creation_date":	From_naive_to_UTC_TZ(Row["creation_date"]),
-						"chan_id":			Row["chan_id"],
-						"message_id":		Row["message_id"],
-						"user":				Row["user"],
-				})
-		return Messages
+		# Modify the rows in place, to avoid building a new dictionary
+		for Row in Result:
+			Row["creation_date"] = From_naive_to_UTC_TZ(Row["creation_date"])
+		return Result
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
@@ -688,7 +697,7 @@ def Users_check_presence(Table, Infos_user):
 	identifiers already present in the DB."""
 
 	Connection = Connect_DB()
-	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
+	Cursor = Connection.cursor()
 	Fields = {
 			"pseudo": "",
 			"mail": "",
@@ -788,7 +797,7 @@ def Users_check_presence(Table, Infos_user):
 
 def Users_fetch_users(Table):
 	Connection = Connect_DB()
-	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
+	Cursor = Connection.cursor()
 	Users = {}
 	try:
 		if not Table.isidentifier():
@@ -860,10 +869,16 @@ def Users_manage_user(Table, Action, Infos_user):
 	Birthday = Infos_user.get("Birthday")
 	if Birthday in (None, ""):
 		Birthday = None
-	try:
-		Birthday = datetime.date.fromisoformat(Birthday)
-	except (ValueError, TypeError):
-		raise ValueError("Birthday must be a valid date in YYYY-MM-DD format.")
+	# datetime.datetime is a subclass of datetime.date, so this check must be performed first
+	elif isinstance(Birthday, datetime.datetime):
+		raise ValueError("Birthday must be a date, not a datetime.")
+	elif not isinstance(Birthday, datetime.date):
+		try:
+			Birthday = datetime.date.fromisoformat(Birthday)
+		except (TypeError, ValueError):
+			# “from None” because the traceback needs to show only this new error, not the one that 
+			# triggered it, since this error message says all there is to know
+			raise ValueError("Birthday must be a valid date in YYYY-MM-DD format.") from None
 
 	# Normalize and sort renewal dates, to ensure the format of the renewals field
 	Renewals = {}
@@ -1014,9 +1029,10 @@ def Users_fetch_birthdays(Table, Month, Day):
 				AND discord_id IS NOT NULL""",
 				[Month, Day]
 		)
+		# Build and return a list of Discord ID
 		Birthdays = []
 		for Row in Cursor.fetchall():
-			Birthdays.append(Row[0])
+			Birthdays.append(Row["discord_id"])
 		return Birthdays
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
@@ -1095,7 +1111,7 @@ def Polls_delete(Table, Poll_ID):
 
 def Polls_fetch(Table, Poll_ID):
 	Connection = Connect_DB()
-	Cursor = Connection.cursor(MySQLdb.cursors.DictCursor)
+	Cursor = Connection.cursor()
 	try:
 		if not Table.isidentifier():
 			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
@@ -1152,7 +1168,7 @@ def Polls_fetch_list(Table, Number, Status):
 		Results = Cursor.fetchall()
 		Polls = []
 		for Result in Results:
-			Poll_ID = Result[0]
+			Poll_ID = Result["id"]
 			Infos_poll = Polls_fetch(Table, Poll_ID)
 			if Infos_poll:
 				Polls.append(Infos_poll)

@@ -709,8 +709,10 @@ async def on_raw_message_delete(Payload):
 		Reactions = DB_manager.Reactions_fetch(Reactions_table, Chan_ID, Message_ID)
 		DB_manager.Reactions_clear(Reactions_table, Chan_ID, Message_ID)
 		Message_link = f"https://discord.com/channels/{Server_ID}/{Chan_ID}/{Message_ID}"
-		for Emoji, Number in Reactions:
-			# Instead of 1, display “a” or its localized equivalent
+		for Reaction in Reactions:
+			Emoji = Reaction["emoji"]
+			Number = Reaction["count"]
+			# When there’s only one emoji don’t display “1”, but “a” or its localized equivalent
 			if Number == 1:
 				Server_language = Infos_server["Default_language"]
 				Number = L10n[f"RC_{Emoji}_Only_one"][Server_language]
@@ -778,7 +780,7 @@ async def Addition_of_reactions(Infos_server, Chan_ID, Message_ID, Author, Sourc
 	Reactions_table = Infos_server["Reactions_counting"]["Table"]
 	Date = datetime.datetime.now(UTC)
 	DB_manager.Reactions_addition(Reactions_table, Date, Chan_ID, Message_ID, Emoji, Number)
-	# When there’s one emoji, display “a” or its localized equivalent in the log, instead of “1”
+	# When there’s only one emoji don’t display “1”, but “a” or its localized equivalent
 	if Number == 1:
 		Number = L10n[f"RC_{Emoji}_Only_one"][Server_language]
 	await Send_L10n_log(

@@ -1919,7 +1919,10 @@ async def Counted_reactions_handler(Infos_server, Context, Command_name, Emoji, 
 			List_to_display = []
 			for Reaction in Reactions:
 				# Date will be a time zone aware UTC datetime object
-				Date, Chan_ID, Message_ID, Number = Reaction
+				Date = Reaction["date"]
+				Chan_ID = Reaction["chan_id"]
+				Message_ID = Reaction["message_id"]
+				Number = Reaction["count"]
 				Local_TF = Config["Local_time_format"]
 				Local_time = Gears.Format_datetime(Date, Local_TZ, Local_TF)
 				Server_TZ = Infos_server["Time_zone"]
