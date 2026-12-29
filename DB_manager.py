@@ -350,20 +350,20 @@ def History_fetch_message(Table, Message_ID):
 				if isinstance(Content_history, str):
 					try:
 						Content_history = json.loads(Content_history)
-						Content_history = {
-								From_ISO_to_UTC_TZ(Date): Text
-								for Date, Text in Content_history.items()
-						}
-						First_entry = min(Content_history)
-						Attachments = Content_history[First_entry].get("Attachments", [])
-						Deleted_attachments = []
-						for Entry in Content_history:
-							if "Deleted_attachments" in Content_history[Entry]:
-								Deleted_attachments.append(
-										Content_history[Entry]["Deleted_attachments"]
-								)
 					except json.JSONDecodeError:
-						print("[DB] Invalid data in the content_history field:", repr(Content_history))
+						print("[DB] Invalid data in content_history:", repr(Content_history))
+						Content_history = {}
+				if isinstance(Content_history, dict) and Content_history:
+					Converted_entry = {}
+					for Date, Text in Content_history.items():
+						UTC_date = From_ISO_to_UTC_TZ(Date)
+						Converted_entry[UTC_date] = Text
+					Content_history = Converted_entry
+					First_entry = min(Content_history)
+					Attachments = Content_history[First_entry].get("Attachments", [])
+					for Entry in Content_history.values():
+						if "Deleted_attachments" in Entry:
+							Deleted_attachments.append(Entry["Deleted_attachments"])
 
 			if Result["reactions"]:
 				Reactions = Result["reactions"]
