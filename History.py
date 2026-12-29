@@ -357,6 +357,7 @@ def Message_edited(Table, Storage_folder, Message_ID, Payload):
 		for Attachment in Payload.get("attachments", []):
 			Discord_URLs.append(Attachment["url"])
 			Discord_filenames.append(Attachment["filename"])
+
 		for Stored_filename in Stored_filenames:
 
 			# Attachments stored as URLs
@@ -374,8 +375,12 @@ def Message_edited(Table, Storage_folder, Message_ID, Payload):
 			# The comparaison is on the filenames reported by Discord: revert the modifications made
 			# when a filename is stored in the DB
 			Original_filename = Gears.Retrieve_original_filename(Stored_filename)
-			if Original_filename not in Discord_filenames:
-				# Delete_attachments() returns a list, but in this case it processes only one file
+			# If the file is still present on Discord, we remove it from the list of files to be
+			# processed. It handles messages that initially contained duplicate filenames.
+			if Original_filename in Discord_filenames:
+				Discord_filenames.remove(Original_filename)
+			# When the file is not longer on Discord
+			else:
 				New_filename = Delete_attachments(Keep, Storage_folder, Stored_filename)[0]
 				Deleted_filenames.append({
 						"Old_filename": Stored_filename,
