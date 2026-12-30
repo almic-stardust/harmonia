@@ -8,7 +8,11 @@ import MySQLdb.cursors
 import json
 import datetime
 
-from Config_manager import Config
+from Config_manager import Config, Allowed_tables
+
+###############################################################################
+# General
+###############################################################################
 
 # By default, mysqlclient returns tuple cursors. But some functions benefit from the convenience
 # provided by a dictionary: acess with Row["discord_id"] is easier to read than Row[0], and it
@@ -24,6 +28,12 @@ def Connect_DB():
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
+
+def Validate_table_name(Table):
+	if not isinstance(Table, str) or Table not in Allowed_tables:
+		raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+	# Backticks prevent reserved SQL keywords
+	return f"`{Table}`"
 
 ###############################################################################
 # Dates & times
@@ -76,8 +86,7 @@ def History_update_filename(Table, Old_filename, New_filename):
 	Cursor = Connection.cursor()
 	try:
 		# Validate table name before incorporating it into an SQL query
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		# Check if there is an entry with Old_filename in its content_history field
 		Cursor.execute(f"""
 				SELECT message_id, content_history FROM {Table}
@@ -136,8 +145,7 @@ def History_addition(Table, Date, Chan_ID, Message_ID, Replied_message_ID, Disco
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		# Retrieve the necessary informations from the DB
 		Cursor.execute(f"""
 				SELECT message_id FROM {Table}
@@ -184,8 +192,7 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		# Retrieve the necessary informations from the DB
 		Cursor.execute(f"""
 				SELECT content_history FROM {Table}
@@ -261,8 +268,7 @@ def History_deletion(Table, Keep, Message_ID, Date, Deleted_attachments):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		# Retrieve the necessary informations from the DB
 		Cursor.execute(f"""
 				SELECT content_history FROM {Table}
@@ -317,8 +323,7 @@ def History_fetch_message(Table, Message_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				SELECT
 					creation_date,
@@ -404,8 +409,7 @@ def Register_Discord_chan(Table, ID, Position, Name):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				INSERT INTO {Table} (id, position, name)
 				VALUES (%s, %s, %s)
@@ -426,8 +430,7 @@ def Delete_Discord_chan(Table, ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				DELETE FROM {Table}
 				WHERE id = %s""",
@@ -445,8 +448,7 @@ def Get_registered_Discord_chans(Table):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				SELECT id, position, name FROM {Table}
 				ORDER BY position"""
@@ -467,8 +469,7 @@ def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Query = f"""
 			SELECT
 				creation_date,
@@ -512,8 +513,7 @@ def Reactions_addition(Table, Date, Chan_ID, Message_ID, Emoji, Count):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Date = From_TZ_to_naive(Date)
 		Cursor.execute(f"""
 				INSERT INTO {Table}
@@ -534,8 +534,7 @@ def Reactions_deletion(Table, Chan_ID, Message_ID, Emoji):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				UPDATE {Table} SET count = count - 1
 				WHERE chan_id = %s AND message_id = %s AND emoji = %s AND count > 0""",
@@ -558,11 +557,10 @@ def Reactions_deletion(Table, Chan_ID, Message_ID, Emoji):
 		Connection.close()
 
 def Reactions_clear(Table, Chan_ID, Message_ID, Emoji=None):
-	if not Table.isidentifier():
-		raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
+		Table = Validate_table_name(Table)
 		if Emoji is None:
 			Cursor.execute(f"""
 					DELETE FROM {Table}
@@ -584,8 +582,7 @@ def Reactions_fetch(Table, Chan_ID, Message_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				SELECT emoji, count FROM {Table}
 				WHERE chan_id = %s AND message_id = %s""",
@@ -603,8 +600,7 @@ def Reactions_get_total(Table, Emoji):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				SELECT SUM(count) AS total FROM {Table}
 				WHERE emoji = %s""",
@@ -626,8 +622,7 @@ def Reactions_get_list(Table, Emoji, Limit=None):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		# If Limit is provided, fetch only that many records, else fetch all
 		if Limit:
 			Cursor.execute(f"""
@@ -663,8 +658,7 @@ def Messages_potentially_expired(Table):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				SELECT creation_date, chan_id, message_id, user FROM {Table}
 				WHERE relayed = TRUE
@@ -688,8 +682,7 @@ def Mark_message_expired(Table, Chan_ID, Message_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				UPDATE {Table} SET expired = TRUE
 				WHERE chan_id = %s AND message_id = %s""",
@@ -735,8 +728,7 @@ def Users_check_presence(Table, Infos_user):
 			Fields[Dict_key.lower()] = Infos_user[Dict_key]
 
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Other_identifiers = {}
 		for Column in Fields:
 			if not Fields[Column]:
@@ -830,8 +822,7 @@ def Users_fetch_users(Table):
 	Cursor = Connection.cursor()
 	Users = {}
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"SELECT * FROM {Table}")
 		Results = Cursor.fetchall()
 		for Result in Results:
@@ -1012,8 +1003,7 @@ def Users_manage_user(Table, Action, Infos_user):
 		Values.append(User_ID)
 
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(Query, Values)
 		Connection.commit()
 	except MySQLdb.Error as Error:
@@ -1027,8 +1017,7 @@ def Users_update_avatar_URL(Table, Discord_ID, Avatar_URL):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(
 				f"SELECT id FROM {Table} WHERE discord_id = %s",
 				[Discord_ID]
@@ -1052,8 +1041,7 @@ def Users_fetch_birthdays(Table, Month, Day):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				SELECT discord_id FROM {Table}
 				WHERE MONTH(birthday) = %s
@@ -1081,8 +1069,7 @@ def Polls_create(Table, User, Question, Choices):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				INSERT INTO {Table} (user, question, choices)
 				VALUES (%s, %s, %s)""",
@@ -1101,8 +1088,7 @@ def Polls_close(Table, Poll_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				UPDATE {Table} SET active = FALSE
 				WHERE id = %s""",
@@ -1123,8 +1109,7 @@ def Polls_delete(Table, Poll_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				DELETE FROM {Table}
 				WHERE id = %s""",
@@ -1145,8 +1130,7 @@ def Polls_fetch(Table, Poll_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Cursor.execute(f"""
 				SELECT * FROM {Table}
 				WHERE id = %s""",
@@ -1183,8 +1167,7 @@ def Polls_fetch_list(Table, Number, Status):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Query = f"SELECT id FROM {Table} "
 		# If the latest poll is requested, return it whether it’s active or not
 		if Status == "latest":
@@ -1218,8 +1201,7 @@ def Polls_vote(Table, Poll_ID, Pseudo, Choice_index, Proxy_holder=None):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Infos_poll = Polls_fetch(Table, Poll_ID)
 		if not Infos_poll:
 			return False
@@ -1248,8 +1230,7 @@ def Polls_unvote(Table, Poll_ID, Votes):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	try:
-		if not Table.isidentifier():
-			raise ValueError(f"[DB] Error: {Table} is an invalid table name.")
+		Table = Validate_table_name(Table)
 		Query = f"UPDATE {Table} SET votes = %s WHERE id = %s"
 		Values = [json.dumps(Votes), Poll_ID]
 		Cursor.execute(Query, Values)

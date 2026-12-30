@@ -384,10 +384,6 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 				if Key not in History or History[Key] in (None, ""):
 					print(f"[Config] Error: History is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
 					sys.exit(1)
-			for Key in ("Chans_table", "Messages_table"):
-				if not str(History[Key]).isidentifier():
-					print(f"[Config] Error: “{Name}.History.{Key}” must be a valid SQL table identifier.")
-					sys.exit(1)
 	else:
 		Server.setdefault("History", {})["Enable"] = False
 
@@ -404,9 +400,6 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 				if Key not in Reactions or Reactions[Key] in (None, ""):
 					print(f"[Config] Error: Reaction counting is enabled for server “{Name}”, but key “{Key}” is missing or empty.")
 					sys.exit(1)
-			if not isinstance(Reactions["Table"], str) or not Reactions["Table"].isidentifier():
-				print(f"[Config] Error: “{Name}.Reactions_counting.Table” must be a valid SQL table identifier.")
-				sys.exit(1)
 			Starting_date = Reactions.get("Starting_date")
 			if Starting_date in (None, ""):
 				Reactions["Starting_date"] = None
@@ -426,6 +419,36 @@ for Index, Server in enumerate(Config["Discord_servers"]):
 			if any(Infos_emoji["Action"] for Infos_emoji in Reactions["Emojis"].values()):
 				# For the activation condition in Gears.Load_plugins()
 				Config["Enabled_sections"]["Plugins"] = True
+
+###############################################################################
+# Build the Allowed_tables set
+###############################################################################
+
+Allowed_tables = set()
+
+def Add_allowed_table(Table):
+	if not isinstance(Table, str) or not Table.isidentifier():
+		print(f"[Config] Error: Invalid SQL table name: {Table}")
+		sys.exit(1)
+	Allowed_tables.add(Table)
+
+# Collect all configured database table names into the validator Allowed_tables
+# Discord servers
+for Server in Config["Discord_servers"]:
+	# History
+	if Server["History"]["Enable"]:
+		Add_allowed_table(Server["History"]["Chans_table"])
+		Add_allowed_table(Server["History"]["Messages_table"])
+	# Reaction counting
+	Reactions = Server.get("Reactions_counting")
+	if Reactions and Reactions["Enable"]:
+		Add_allowed_table(Reactions["Table"])
+# Users
+if Config["Enabled_sections"]["Users"]:
+	Add_allowed_table(Config["Users"]["Table"])
+# Polls
+if Config["Enabled_sections"]["Polls"]:
+	Add_allowed_table(Config["Polls"]["Table"])
 
 ###############################################################################
 # IRC
