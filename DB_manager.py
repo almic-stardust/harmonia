@@ -750,10 +750,14 @@ def Users_check_presence(Table, Infos_user):
 				Results = Cursor.fetchall()
 				if len(Results) > 0:
 					for Result in Results:
-						Mail_login = Result["mail"].split("@")[0]
-						Mail_login = Mail_login.split("+")[0]
-						# Sometimes used as an alternative recipient delimiter
-						Mail_login = Mail_login.split("-")[0]
+						# In theory the email field can’t be null, but belt and braces
+						if Result.get("mail"):
+							Mail_login = Result["mail"].split("@")[0]
+							Mail_login = Mail_login.split("+")[0]
+							# Sometimes used as an alternative recipient delimiter
+							Mail_login = Mail_login.split("-")[0]
+						else:
+							Mail_login = None
 						User_ID = Result["id"]
 						Other_identifiers[User_ID] = {
 								"Mail":						Result["mail"],
@@ -776,10 +780,21 @@ def Users_check_presence(Table, Infos_user):
 				Infos_candidate = Other_identifiers[Candidate_ID]
 				Old_pseudo = Infos_candidate["Pseudos"]["Main"]
 				New_pseudo = Infos_user.get("Pseudo")
-				if (
-						Infos_candidate.get("First_name") == Infos_user.get("First_name") \
-						and Infos_candidate.get("Last_name") == Infos_user.get("Last_name") \
-				) or Infos_candidate.get("Mail") == Infos_user.get("Mail"):
+				Same_name = (
+						# Prevent a candidate with no registered first or last name from being
+						# identified as the same user as another one who also lacks these fields. If
+						# both users lack a given field, the comparison is true cause None == None
+						Infos_user.get("First_name") and Infos_user.get("Last_name")
+						and Infos_candidate.get("First_name") == Infos_user["First_name"]
+						and Infos_candidate.get("Last_name") == Infos_user["Last_name"]
+				)
+				Same_mail = (
+						# Prevent a candidate with no registered mail adresse from being identified
+						# as the same user as another one who also lacks this field
+						Infos_user.get("Mail")
+						and Infos_candidate.get("Mail") == Infos_user["Mail"]
+				)
+				if Same_name or Same_mail:
 					if New_pseudo and New_pseudo != Old_pseudo:
 						print(f"[DB] New pseudo? “{Old_pseudo}” vs new “{New_pseudo}”")
 					return Candidate_ID
