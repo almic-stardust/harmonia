@@ -890,6 +890,8 @@ def Users_manage_user(Table, Action, Infos_user):
 	"""This function expects a complete and clean dictionary as input. All necessary checks are
 	assumed to have been performed."""
 
+	if Action not in ("Add", "Update"):
+		raise ValueError(f"[DB] Error: Users_manage_user() received an invalid action “{Action}”")
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
 	if "Language" not in Infos_user:
