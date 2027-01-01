@@ -1136,6 +1136,27 @@ def Polls_delete(Table, Poll_ID):
 		Cursor.close()
 		Connection.close()
 
+def Polls_format(Poll):
+	if not Poll:
+		return None
+	Choices = json.loads(Poll["choices"]) if Poll["choices"] else {}
+	if Choices:
+		Temp = {}
+		for Index, Choice in enumerate(Choices):
+			Temp[Index + 1] = Choice
+		Choices = Temp
+	Infos_poll = {
+			"ID":				Poll["id"],
+			"Creation_date":	From_naive_to_UTC_TZ(Poll["creation_date"]),
+			"Author":			Poll["user"] if Poll["user"] else "Anonymous",
+			"Question":			Poll["question"],
+			"Choices":			Choices,
+			"Votes":			json.loads(Poll["votes"]) if Poll["votes"] else {},
+			"Proxies":			json.loads(Poll["proxies"]) if Poll["proxies"] else {},
+			"Active":			bool(Poll["active"]),
+	}
+	return Infos_poll
+
 def Polls_fetch(Table, Poll_ID):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
@@ -1147,25 +1168,7 @@ def Polls_fetch(Table, Poll_ID):
 				[Poll_ID]
 		)
 		Result = Cursor.fetchone()
-		if not Result:
-			return None
-		Choices = json.loads(Result["choices"]) if Result["choices"] else {}
-		if Choices:
-			Temp = {}
-			for Index, Choice in enumerate(Choices):
-				Temp[Index + 1] = Choice
-			Choices = Temp
-		Infos_poll = {
-				"ID":				Poll_ID,
-				"Creation_date":	From_naive_to_UTC_TZ(Result["creation_date"]),
-				"Author":			Result["user"] if Result["user"] else "Anonymous",
-				"Question":			Result["question"],
-				"Choices":			Choices,
-				"Votes":			json.loads(Result["votes"]) if Result["votes"] else {},
-				"Proxies":			json.loads(Result["proxies"]) if Result["proxies"] else {},
-				"Active":			bool(Result["active"]),
-		}
-		return Infos_poll
+		return Polls_format(Result)
 	except MySQLdb.Error as Error:
 		print(f"[DB] Error: {Error}")
 		sys.exit(1)
@@ -1178,7 +1181,7 @@ def Polls_fetch_list(Table, Number, Status):
 	Cursor = Connection.cursor()
 	try:
 		Table = Validate_table_name(Table)
-		Query = f"SELECT id FROM {Table} "
+		Query = f"SELECT * FROM {Table} "
 		# If the latest poll is requested, return it whether it’s active or not
 		if Status == "latest":
 			Query += "ORDER BY id DESC LIMIT %s"
@@ -1188,13 +1191,11 @@ def Polls_fetch_list(Table, Number, Status):
 			elif Status == "closed":
 				Query += "WHERE active = FALSE "
 			Query += "ORDER BY active DESC, id DESC LIMIT %s"
-		Values = [Number]
-		Cursor.execute(Query, Values)
+		Cursor.execute(Query, [Number])
 		Results = Cursor.fetchall()
 		Polls = []
-		for Result in Results:
-			Poll_ID = Result["id"]
-			Infos_poll = Polls_fetch(Table, Poll_ID)
+		for Row in Results:
+			Infos_poll = Polls_format(Row)
 			if Infos_poll:
 				Polls.append(Infos_poll)
 		# Sort the list from oldest to newest
