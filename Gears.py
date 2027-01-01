@@ -404,6 +404,8 @@ def Normalize_filename(Filename):
 	# For files stored on the server, em dashes serve as separators, either after the date prefix or
 	# before the duplicate index. So if a filename contains em dashes, they must be replaced.
 	Filename = Filename.replace("—", "_")
+	# “%” is a wildcard character for MariaDB’s JSON_SEARCH()
+	Filename = Filename.replace("%", "percent")
 	# Recover filename when an em dash has been converted to its UTF-8 hexadecimal bytes
 	Filename = Filename.replace("E28094", "_")
 	# Recover filename when it already contained the YYYYMMDD prefix

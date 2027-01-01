@@ -87,6 +87,10 @@ def History_update_filename(Table, Old_filename, New_filename):
 	try:
 		# Validate table name before incorporating it into an SQL query
 		Table = Validate_table_name(Table)
+		# Escaping backslashes first, so existing backslashes aren’t mistaken for escape characters
+		Old_filename = Old_filename.replace("\\", "\\\\")
+		# “_” is a wildcard character for MariaDB’s JSON_SEARCH()
+		Old_filename = Old_filename.replace("_", "\\_")
 		# Check if there is an entry with Old_filename in its content_history field
 		Cursor.execute(f"""
 				SELECT message_id, content_history FROM {Table}
@@ -104,10 +108,10 @@ def History_update_filename(Table, Old_filename, New_filename):
 		Message_ID = Result["message_id"]
 		Content_history = json.loads(Result["content_history"])
 		Modified = False
+		# Local import, to avoid adding a dependency on the Gears module (and therefore on
+		# Discord_manager and History too) for display_history
+		from Gears import Is_URL
 		for Entry in Content_history:
-			# Local import, to avoid adding a dependency on the Gears module (and therefore on
-			# Discord_manager and History too) for display_history
-			from Gears import Is_URL
 			if "Attachments" in Content_history[Entry]:
 				for Index, Filename in enumerate(Content_history[Entry]["Attachments"]):
 					if Is_URL(Filename):
@@ -211,6 +215,12 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 			Date = From_TZ_to_naive(Date)
 			# Truncate the milliseconds representation to hundredths of a second (HH:MM:SS.xx)
 			Current_entry = Date.isoformat(timespec="milliseconds")[:-1]
+			# Ensure the timestamp key is unique
+			while Current_entry in Content_history:
+				# Until an unused key is found, increment the timestamp by 10 milliseconds, the
+				# smallest representable interval
+				Date += datetime.timedelta(milliseconds=10)
+				Current_entry = Date.isoformat(timespec="milliseconds")[:-1]
 			# Find the latest text
 			Latest_text = None
 			Last_text_entry = None
@@ -484,10 +494,10 @@ def History_messages_to_display(Table, Chan_ID, Before=None, Limit=50):
 			WHERE chan_id = %s"""
 		Values = [Chan_ID]
 		if Before is not None:
-			Date = From_ISO_to_UTC_TZ(Before)
-			Date = From_TZ_to_naive(Date)
+			Before = From_ISO_to_UTC_TZ(Before)
+			Before = From_TZ_to_naive(Before)
 			Query += " AND creation_date < %s"
-			Values.append(Date)
+			Values.append(Before)
 		Query += " ORDER BY creation_date DESC LIMIT %s"
 		Values.append(Limit)
 		Cursor.execute(Query, Values)
