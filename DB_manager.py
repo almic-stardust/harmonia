@@ -81,6 +81,20 @@ def From_ISO_to_UTC_TZ(Date):
 # History
 ###############################################################################
 
+def History_decode_dictionary(Row, Field):
+	Dictionary = Row[Field]
+	# Depending on the driver version, MariaDB may return JSON columns as already-decoded Python
+	# objects, so decode the JSON only if the returned object is a string
+	if isinstance(Dictionary, str):
+		try:
+			Dictionary = json.loads(Dictionary)
+		except json.JSONDecodeError:
+			print(f"[DB] Invalid data in {Field}:", repr(Dictionary))
+			Dictionary = None
+	if not Dictionary:
+		Dictionary = {}
+	return Dictionary
+
 def History_update_filename(Table, Old_filename, New_filename):
 	Connection = Connect_DB()
 	Cursor = Connection.cursor()
@@ -88,9 +102,9 @@ def History_update_filename(Table, Old_filename, New_filename):
 		# Validate table name before incorporating it into an SQL query
 		Table = Validate_table_name(Table)
 		# Escaping backslashes first, so existing backslashes aren’t mistaken for escape characters
-		Old_filename = Old_filename.replace("\\", "\\\\")
+		Search_pattern = Old_filename.replace("\\", "\\\\")
 		# “_” is a wildcard character for MariaDB’s JSON_SEARCH()
-		Old_filename = Old_filename.replace("_", "\\_")
+		Search_pattern = Old_filename.replace("_", "\\_")
 		# Check if there is an entry with Old_filename in its content_history field
 		Cursor.execute(f"""
 				SELECT message_id, content_history FROM {Table}
@@ -99,14 +113,14 @@ def History_update_filename(Table, Old_filename, New_filename):
 				# parameters, even if there is only one value. In some functions, parameters must be
 				# added conditionally, a tuple won’t work in those case, so use a list everywhere
 				# for consistency.
-				[Old_filename]
+				[Search_pattern]
 		)
 		Result = Cursor.fetchone()
 		if not Result:
 			print("[DB] Error: There’s already a file with that name in the folder, but it wasn’t registered in the DB for that message")
 			return
 		Message_ID = Result["message_id"]
-		Content_history = json.loads(Result["content_history"])
+		Content_history = History_decode_dictionary(Result, "content_history")
 		Modified = False
 		# Local import, to avoid adding a dependency on the Gears module (and therefore on
 		# Discord_manager and History too) for display_history
@@ -207,8 +221,7 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 		if not Result:
 			print(f"[DB] Warning: this message can’t be edited in the DB, because it hasn’t been recorded in it.")
 			return
-
-		Content_history = json.loads(Result["content_history"])
+		Content_history = History_decode_dictionary(Result, "content_history")
 		# The keys are ISO timestamps, so lexicographic order matches chronological order
 		First_entry = min(Content_history)
 		if Keep:
@@ -289,7 +302,7 @@ def History_deletion(Table, Keep, Message_ID, Date, Deleted_attachments):
 		if not Result:
 			print(f"[DB] Warning: this message can’t be deleted from the DB, because it hasn’t been recorded in it.")
 			return
-		Content_history = json.loads(Result["content_history"])
+		Content_history = History_decode_dictionary(Result, "content_history")
 		# The keys are ISO timestamps, so lexicographic order matches chronological order
 		Current_entry = max(Content_history)
 		if Keep:
@@ -352,23 +365,14 @@ def History_fetch_message(Table, Message_ID):
 		Result = Cursor.fetchone()
 
 		Infos_message = None
-		Content_history = {}
-		Attachments = []
-		Deleted_attachments = []
-
 		if Result:
-
+			Content_history = {}
+			Attachments = []
+			Deleted_attachments = []
+			Reactions = {}
 			if Result["content_history"]:
-				Content_history = Result["content_history"]
-				# Decode the JSON only if the returned object is a string: depending on the driver
-				# version, MariaDB may return JSON columns as already-decoded Python objects
-				if isinstance(Content_history, str):
-					try:
-						Content_history = json.loads(Content_history)
-					except json.JSONDecodeError:
-						print("[DB] Invalid data in content_history:", repr(Content_history))
-						Content_history = {}
-				if isinstance(Content_history, dict) and Content_history:
+				Content_history = History_decode_dictionary(Result, "content_history")
+				if Content_history:
 					Converted_entry = {}
 					for Date, Text in Content_history.items():
 						UTC_date = From_ISO_to_UTC_TZ(Date)
@@ -379,14 +383,8 @@ def History_fetch_message(Table, Message_ID):
 					for Entry in Content_history.values():
 						if "Deleted_attachments" in Entry:
 							Deleted_attachments.append(Entry["Deleted_attachments"])
-
 			if Result["reactions"]:
-				Reactions = Result["reactions"]
-				if isinstance(Reactions, str):
-					Reactions = json.loads(Reactions)
-			else:
-				Reactions = {}
-
+				Reactions = History_decode_dictionary(Result, "reactions")
 			Infos_message = {
 					"Creation_date":		From_naive_to_UTC_TZ(Result["creation_date"]),
 					"Chan_ID":				Result["chan_id"],
@@ -401,7 +399,6 @@ def History_fetch_message(Table, Message_ID):
 					"Expired":				bool(Result["expired"]),
 					"Deletion_date":		From_naive_to_UTC_TZ(Result["deletion_date"]),
 			}
-
 		return Infos_message
 
 	except MySQLdb.Error as Error:
@@ -842,7 +839,7 @@ def Users_fetch_users(Table):
 				Keep = True
 			else:
 				Keep = bool(Keep)
-			Dates = json.loads(Result["renewals"]) if Result["renewals"] else {}
+			Dates = History_decode_dictionary(Result, "renewals")
 			Renewals = {}
 			for Year, Dates_for_year in Dates.items():
 				Year = int(Year)
@@ -851,7 +848,7 @@ def Users_fetch_users(Table):
 					# Times are stored in UTC in the DB
 					Renewals[Year].append(From_ISO_to_UTC_TZ(Date))
 				Renewals[Year].sort()
-			Amounts = json.loads(Result["contributions"]) if Result["contributions"] else {}
+			Amounts = History_decode_dictionary(Result, "contributions")
 			Contributions = {}
 			if len(Amounts) > 0:
 				for Year, Amount in Amounts.items():
@@ -1139,7 +1136,7 @@ def Polls_delete(Table, Poll_ID):
 def Polls_format(Poll):
 	if not Poll:
 		return None
-	Choices = json.loads(Poll["choices"]) if Poll["choices"] else {}
+	Choices = History_decode_dictionary(Poll, "choices")
 	if Choices:
 		Temp = {}
 		for Index, Choice in enumerate(Choices):
@@ -1151,8 +1148,8 @@ def Polls_format(Poll):
 			"Author":			Poll["user"] if Poll["user"] else "Anonymous",
 			"Question":			Poll["question"],
 			"Choices":			Choices,
-			"Votes":			json.loads(Poll["votes"]) if Poll["votes"] else {},
-			"Proxies":			json.loads(Poll["proxies"]) if Poll["proxies"] else {},
+			"Votes":			History_decode_dictionary(Poll, "votes"),
+			"Proxies":			History_decode_dictionary(Poll, "proxies"),
 			"Active":			bool(Poll["active"]),
 	}
 	return Infos_poll
