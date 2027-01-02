@@ -338,7 +338,7 @@ def Message_edited(Table, Storage_folder, Message_ID, Payload):
 		# Text_entries variable should never be empty
 		if "Text" in Content_history[Entry]:
 			Text_entries.append(Entry)
-	# The keys are datetime objects, so lexicographic order matches chronological order
+	# The keys are datetime objects, so string order matches chronological order
 	Date_last_text_edit = max(Text_entries)
 	# Check if the text has changed
 	Old_text = Content_history[Date_last_text_edit]["Text"]

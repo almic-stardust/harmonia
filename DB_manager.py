@@ -222,7 +222,7 @@ def History_edition(Table, Keep, Message_ID, Date, New_text, Deleted_filenames):
 			print(f"[DB] Warning: this message can’t be edited in the DB, because it hasn’t been recorded in it.")
 			return
 		Content_history = History_decode_dictionary(Result, "content_history")
-		# The keys are ISO timestamps, so lexicographic order matches chronological order
+		# The keys are ISO timestamps, so string order matches chronological order
 		First_entry = min(Content_history)
 		if Keep:
 			Date = From_TZ_to_naive(Date)
@@ -303,7 +303,7 @@ def History_deletion(Table, Keep, Message_ID, Date, Deleted_attachments):
 			print(f"[DB] Warning: this message can’t be deleted from the DB, because it hasn’t been recorded in it.")
 			return
 		Content_history = History_decode_dictionary(Result, "content_history")
-		# The keys are ISO timestamps, so lexicographic order matches chronological order
+		# The keys are ISO timestamps, so string order matches chronological order
 		Current_entry = max(Content_history)
 		if Keep:
 			Date = From_TZ_to_naive(Date)
@@ -748,29 +748,29 @@ def Users_check_presence(Table, Infos_user):
 				)
 				Results = Cursor.fetchall()
 				if len(Results) > 0:
-					for Result in Results:
+					for Row in Results:
 						# In theory the email field can’t be null, but belt and braces
-						if Result.get("mail"):
-							Mail_login = Result["mail"].split("@")[0]
+						if Row.get("mail"):
+							Mail_login = Row["mail"].split("@")[0]
 							Mail_login = Mail_login.split("+")[0]
 							# Sometimes used as an alternative recipient delimiter
 							Mail_login = Mail_login.split("-")[0]
 						else:
 							Mail_login = None
-						User_ID = Result["id"]
+						User_ID = Row["id"]
 						Other_identifiers[User_ID] = {
-								"Mail":						Result["mail"],
-								"First_name":				Result["first_name"],
-								"Last_name":				Result["last_name"],
+								"Mail":						Row["mail"],
+								"First_name":				Row["first_name"],
+								"Last_name":				Row["last_name"],
 								"Pseudos": {
-										"Main":				Result["pseudo"],
+										"Main":				Row["pseudo"],
 										"Mail_login":		Mail_login,
-										"ML":				Result["ml_pseudo"],
-										"Wiki":				Result["wiki_pseudo"],
-										"IRC":				Result["irc_pseudo"],
-										"Forum":			Result["forum_pseudo"],
-										"Discord_username":	Result["discord_username"],
-										"Pseudo_displayed_on_Discord": Result["pseudo_displayed_on_discord"],
+										"ML":				Row["ml_pseudo"],
+										"Wiki":				Row["wiki_pseudo"],
+										"IRC":				Row["irc_pseudo"],
+										"Forum":			Row["forum_pseudo"],
+										"Discord_username":	Row["discord_username"],
+										"Pseudo_displayed_on_Discord": Row["pseudo_displayed_on_discord"],
 								}
 						}
 
@@ -832,14 +832,14 @@ def Users_fetch_users(Table):
 		Table = Validate_table_name(Table)
 		Cursor.execute(f"SELECT * FROM {Table}")
 		Results = Cursor.fetchall()
-		for Result in Results:
-			User_ID = Result["id"]
-			Keep = Result["history_keep_all"]
+		for Row in Results:
+			User_ID = Row["id"]
+			Keep = Row["history_keep_all"]
 			if Keep is None:
 				Keep = True
 			else:
 				Keep = bool(Keep)
-			Dates = History_decode_dictionary(Result, "renewals")
+			Dates = History_decode_dictionary(Row, "renewals")
 			Renewals = {}
 			for Year, Dates_for_year in Dates.items():
 				Year = int(Year)
@@ -848,32 +848,32 @@ def Users_fetch_users(Table):
 					# Times are stored in UTC in the DB
 					Renewals[Year].append(From_ISO_to_UTC_TZ(Date))
 				Renewals[Year].sort()
-			Amounts = History_decode_dictionary(Result, "contributions")
+			Amounts = History_decode_dictionary(Row, "contributions")
 			Contributions = {}
 			if len(Amounts) > 0:
 				for Year, Amount in Amounts.items():
 					Contributions[int(Year)] = Amount
 			Infos_user = {
-					"Pseudo":						Result["pseudo"],
+					"Pseudo":						Row["pseudo"],
 					"ID":							User_ID,
-					"Mail":							Result["mail"],
-					"First_name":					Result["first_name"],
-					"Last_name":					Result["last_name"],
-					"Birthday":						Result["birthday"],
-					"Language":						Result["language"],
-					"ML_pseudo":					Result["ml_pseudo"],
-					"Wiki_pseudo":					Result["wiki_pseudo"],
-					"IRC_pseudo":					Result["irc_pseudo"],
-					"Forum_pseudo":					Result["forum_pseudo"],
-					"Discord_username":				Result["discord_username"],
-					"Discord_ID":					Result["discord_id"],
-					"Pseudo_displayed_on_Discord":	Result["pseudo_displayed_on_discord"],
-					"Discord_expiration_for_IRC":	Result["discord_expiration_for_irc"],
+					"Mail":							Row["mail"],
+					"First_name":					Row["first_name"],
+					"Last_name":					Row["last_name"],
+					"Birthday":						Row["birthday"],
+					"Language":						Row["language"],
+					"ML_pseudo":					Row["ml_pseudo"],
+					"Wiki_pseudo":					Row["wiki_pseudo"],
+					"IRC_pseudo":					Row["irc_pseudo"],
+					"Forum_pseudo":					Row["forum_pseudo"],
+					"Discord_username":				Row["discord_username"],
+					"Discord_ID":					Row["discord_id"],
+					"Pseudo_displayed_on_Discord":	Row["pseudo_displayed_on_discord"],
+					"Discord_expiration_for_IRC":	Row["discord_expiration_for_irc"],
 					"History_keep_all":				Keep,
-					"Avatar_URL":					Result["avatar_url"],
+					"Avatar_URL":					Row["avatar_url"],
 					"Renewals":						Renewals,
 					"Contributions":				Contributions,
-					"Last_medium":					Result["last_medium"],
+					"Last_medium":					Row["last_medium"],
 			}
 			Users[User_ID] = Infos_user
 		return Users
